@@ -2,12 +2,16 @@ const { ethers } = require("ethers");
 const fs = require("fs");
 const path = require("path");
 require("dotenv").config();
+const { makeWallet } = require("./tagged-wallet");
 
 const NET = process.env.NETWORK || "celoSepolia";
 const RPC = NET === "celo" ? process.env.CELO_RPC || "https://forno.celo.org" : process.env.CELO_SEPOLIA_RPC || "https://forno.celo-sepolia.celo-testnet.org";
 
 const provider = new ethers.JsonRpcProvider(RPC);
-const service = process.env.SERVICE_KEY ? new ethers.Wallet(process.env.SERVICE_KEY, provider) : null;
+// Every service transaction is tagged for hackathon attribution (mandatory on mainnet).
+const service = process.env.SERVICE_KEY
+  ? makeWallet({ key: process.env.SERVICE_KEY, provider, network: NET, suffix: process.env.ATTRIBUTION_DATA_SUFFIX })
+  : null;
 
 function abi(name) {
   const p = path.join(__dirname, "..", "artifacts", "contracts", `${name}.sol`, `${name}.json`);
