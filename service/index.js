@@ -6,6 +6,8 @@ const { createVault } = require("./vault");
 const { scoreWallet, fetchHistory } = require("./underwriting");
 const { tick } = require("./scheduler");
 const { createNotifier } = require("./notifier");
+const { buildSelfVerifier } = require("./self-verifier");
+const { makeFacilitator } = require("./paid-score");
 const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
@@ -81,7 +83,19 @@ const merchants = (process.env.MERCHANTS || "").split(",").map((s) => s.trim().t
 const demo = Number(process.env.STATEMENT_PERIOD_SEC || 0); // >0 compresses weeks/months to this many seconds (demo mode, F23)
 const periodOpts = demo ? { weekSec: demo, monthSec: demo * 4 } : {};
 
-const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, botUsername: async () => botName, merchants, periodOpts, network: NET });
+// Paid score endpoint: needs the x402 API key (https://x402.celo.org) and a seller wallet.
+const x402Net = NET === "celo" ? "mainnet" : "testnet";
+const paid = env.X402_API_KEY && env.SELLER_PAY_TO
+  ? {
+      verifier: buildSelfVerifier({ network: x402Net, sybilLimit: Number(env.SELF_SYBIL_LIMIT ?? 1) }), // 0 = unlimited, for testing only
+      facilitator: makeFacilitator({ network: x402Net, apiKey: env.X402_API_KEY }),
+      network: x402Net,
+      payTo: env.SELLER_PAY_TO,
+    }
+  : null;
+console.log("Paid score endpoint (x402 + Self):", paid ? "ON (" + x402Net + ")" : "OFF (set X402_API_KEY and SELLER_PAY_TO)");
+
+const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, botUsername: async () => botName, merchants, periodOpts, network: NET });
 
 const port = Number(process.env.PORT || 8787);
 app.listen(port, () => {

@@ -4,6 +4,7 @@ const path = require("path");
 const { ethers } = require("ethers");
 const { createCheckout, CheckoutError } = require("./checkout");
 const { readUntil } = require("./chain-read");
+const { mountPaidScore } = require("./paid-score");
 
 const fmt = (v) => ethers.formatUnits(v, 6);
 const AUTH_WINDOW_SEC = 120;
@@ -12,10 +13,12 @@ const AUTH_WINDOW_SEC = 120;
 const openMessage = (wallet, agent) => `WalletCard:open:${wallet.toLowerCase()}:${(agent || "").toLowerCase()}`;
 const actionMessage = (action, id, ts, extra = "") => `WalletCard:${action}:${id}:${ts}${extra ? ":" + extra : ""}`;
 
-function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], notifier = null, botUsername = () => null, clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60 }) {
+function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], paid = null, notifier = null, botUsername = () => null, clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60 }) {
   const app = express();
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "..", "web")));
+  // Paid, Self-gated score (x402). Mounted only when a verifier, facilitator and payTo are configured.
+  if (paid) mountPaidScore({ app, ...paid, underwrite, store, clock, poolAvailable: async () => Number(fmt(await pool.idle())) });
   const co = createCheckout({ pool, store, vault, clock, notify, planOpts: periodOpts, merchants });
 
   // Tiny per-IP limiter for checkout (R: brute-forcing card details).
