@@ -111,11 +111,11 @@ function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts
     const ref = ethers.id(`${cardId}:${now}:${merchant}`);
     const tx = await pool.payFor(cardId, merchant, amt, ref);
     await tx.wait();
-    const after = await pool.cards(cardId);
+    const owedAfter = card.owed + amt; // computed, not re-read: a lagging RPC node may still show the old debt
     const repaid = await pool.totalRepaid(cardId);
 
     const plan = mutate((d) => {
-      const p = { id: d.plans.length + 1, ...buildPlan({ cardId, owed: after.owed, now, repaid, dueDates }), choice };
+      const p = { id: d.plans.length + 1, ...buildPlan({ cardId, owed: owedAfter, now, repaid, dueDates }), choice };
       d.plans.push(p);
       d.purchases.push({ cardId, merchant, amount: Number(fmt(amt)), txHash: tx.hash, at: now, planId: p.id });
       return p;
