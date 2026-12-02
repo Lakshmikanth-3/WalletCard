@@ -7,6 +7,10 @@ const { SelfAgentVerifier } = require("@selfxyz/agent-sdk");
  * sybilLimit: how many agents one person may use here (default 1; 0 = unlimited, for testing only).
  * minAge: our credit product is adults only.
  */
+// DO NOT add .requireOFAC() here. It only reads ofac[0] (the passport-number check), which is always
+// false for Aadhaar and other non-passport documents, so every Aadhaar holder would be refused
+// (Self Discord, ticket #307). If sanctions screening is ever needed, use .includeCredentials() and
+// check credentials.ofac[1] or [2] ourselves.
 function buildSelfVerifier({ network = "testnet", sybilLimit = 1, minAge = 18, perMinute = 30 } = {}) {
   const b = SelfAgentVerifier.create().network(network).sybilLimit(sybilLimit).rateLimit({ perMinute });
   if (minAge) b.requireAge(minAge);
