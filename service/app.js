@@ -3,6 +3,7 @@ const express = require("express");
 const path = require("path");
 const { ethers } = require("ethers");
 const { createCheckout, CheckoutError } = require("./checkout");
+const { readUntil } = require("./chain-read");
 
 const fmt = (v) => ethers.formatUnits(v, 6);
 const AUTH_WINDOW_SEC = 120;
@@ -103,11 +104,13 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
 
     const tx = await pool.openCard(self.humanId, wallet, agent || ethers.ZeroAddress);
     await tx.wait();
-    const cardId = await pool.cardOfWallet(wallet);
+    const cardId = await readUntil(() => pool.cardOfWallet(wallet), (v) => v !== 0n);
     await (await pool.setLimit(cardId, ethers.parseUnits(String(uw.limit), 6))).wait();
     link(Number(cardId));
     const shown = vault.issue(Number(cardId), (name || "WALLETCARD HOLDER").toUpperCase().slice(0, 26));
-    res.json({ issued: true, tx: tx.hash, score: uw.score, topFactors: uw.topFactors, cardDetails: shown, ...(await cardView(cardId)) });
+    const want = ethers.parseUnits(String(uw.limit), 6);
+    const view = await readUntil(() => cardView(cardId), (v) => ethers.parseUnits(v.limit, 6) === want);
+    res.json({ issued: true, tx: tx.hash, score: uw.score, topFactors: uw.topFactors, cardDetails: shown, ...view });
   }));
 
   app.get("/cards/:wallet", route(async (req, res) => {
@@ -130,7 +133,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
       if (await auth(req, res, action, req.params.cardId)) return;
       const id = Number(req.params.cardId);
       await (await (action === "freeze" ? pool.freeze(id, "user") : pool.unfreeze(id))).wait();
-      res.json(await cardView(id));
+      res.json(await readUntil(() => cardView(id), (v) => v.frozen === (action === "freeze")));
     }));
   }
 
