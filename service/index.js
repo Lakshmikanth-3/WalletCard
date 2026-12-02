@@ -5,6 +5,8 @@ const { makeSelfChecker } = require("./self");
 const { createVault } = require("./vault");
 const { scoreWallet, fetchHistory } = require("./underwriting");
 const { tick } = require("./scheduler");
+const { createNotifier } = require("./notifier");
+const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
 if (mode === "dev" && NET === "celo") throw new Error("SELF_MODE=dev is not allowed on mainnet");
@@ -56,16 +58,49 @@ const rescore = async (cardId, { onTime }) => {
   return ethers.parseUnits(String(r.limit), 6);
 };
 
-const notify = (alert) => console.log("ALERT", JSON.stringify(alert)); // Telegram/email goes here (F27)
+// Fraud alerts (F27): Telegram and/or email, whichever are configured in .env.
+const env = process.env;
+const notifier = createNotifier({
+  store,
+  clock,
+  telegram: env.TELEGRAM_BOT_TOKEN ? { token: env.TELEGRAM_BOT_TOKEN } : null,
+  email: env.SMTP_HOST
+    ? { transport: nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === "true", auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined }), from: env.SMTP_FROM || env.SMTP_USER }
+    : null,
+  fallback: { email: env.ALERT_EMAIL || "", telegramChatId: env.ALERT_TELEGRAM_CHAT_ID || "" },
+  appUrl: env.APP_URL || "",
+  log: console.error,
+});
+console.log("Alert channels:", JSON.stringify(notifier.channels));
+const notify = (alert) => {
+  console.log("ALERT", JSON.stringify(alert));
+  return notifier.notify(alert);
+};
+let botName = null;
 const merchants = (process.env.MERCHANTS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const demo = Number(process.env.STATEMENT_PERIOD_SEC || 0); // >0 compresses weeks/months to this many seconds (demo mode, F23)
 const periodOpts = demo ? { weekSec: demo, monthSec: demo * 4 } : {};
 
-const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, merchants, periodOpts, network: NET });
+const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, botUsername: async () => botName, merchants, periodOpts, network: NET });
 
 const port = Number(process.env.PORT || 8787);
 app.listen(port, () => {
   console.log(`WalletCard service on :${port} (${NET})`);
+  if (notifier.channels.telegram) {
+    // Long-poll the bot so users can link their chat with "/start <code>".
+    notifier.botUsername().then((n) => (botName = n)).catch((e) => console.error("telegram getMe:", e.message));
+    (async () => {
+      let offset = 0;
+      for (;;) {
+        try {
+          offset = await notifier.poll(offset);
+        } catch (e) {
+          console.error("telegram poll:", e.message);
+          await new Promise((r) => setTimeout(r, 5000));
+        }
+      }
+    })();
+  }
   if (!pool) return;
   console.log("Auto-repayment: Altana session executor is NOT wired yet (service/altana.js); the scheduler only scores and freezes.");
   let running = false; // never overlap ticks
