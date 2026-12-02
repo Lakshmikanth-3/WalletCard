@@ -202,7 +202,7 @@ No Discord or Telegram for Loops House itself is published on loops.house; the h
 | Attribution tag on every counted tx | Code done; **tag not yet fetched** (needs `loops auth login`) |
 | ERC-8004 registration from the agent wallet | Not done |
 | Self Agent ID (mainnet) with a real check that changes behaviour | Registry check now matches the documented interface (tested against a mock with the same behaviour); **not yet run against the real registry** |
-| Altana wallet, session key, revoke tx | Local model only; **not connected** |
+| Altana wallet, session key, revoke tx | **Works for real on Celo Sepolia** (`scripts/altana-sepolia-demo.mjs`: approve once, session limited to CardPool + spend cap + CELO fee cap, agent repays, off-list calls blocked, revoke stops the agent). Not on mainnet; not yet wired into the running service. |
 | x402 payment via Celo facilitator + PayTo registered | Not built |
 | Named user + real job + independent users | Not started |
 | Revoke shown on mainnet | Not done |
