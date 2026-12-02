@@ -203,7 +203,7 @@ No Discord or Telegram for Loops House itself is published on loops.house; the h
 | ERC-8004 registration from the agent wallet | Not done |
 | Self Agent ID (mainnet) with a real check that changes behaviour | Registry check now matches the documented interface (tested against a mock with the same behaviour); **not yet run against the real registry** |
 | Altana wallet, session key, revoke tx | **Works for real on Celo Sepolia** (`scripts/altana-sepolia-demo.mjs`: approve once, session limited to CardPool + spend cap + CELO fee cap, agent repays, off-list calls blocked, revoke stops the agent). Not on mainnet; not yet wired into the running service. |
-| x402 payment via Celo facilitator + PayTo registered | Not built |
+| x402 payment via Celo facilitator + PayTo registered | **Built** (`service/paid-score.js`, `GET /score?wallet=`, 0.01 USDC, Self check first, then payment): 8 tests with a fake facilitator and a real signing buyer. **Not run live yet**: needs `X402_API_KEY`, test USDC and a Self mock passport. PayTo to be entered in the Loops form. |
 | Named user + real job + independent users | Not started |
 | Revoke shown on mainnet | Not done |
 | Demo video, X post (tag @selfxyz, @Celo), README a judge can follow | Not done |
@@ -287,5 +287,26 @@ Rules to keep: **never create or update the submission without reviewing the dra
 - **PayTo:** the seller's own wallet; the facilitator never holds funds. The page describes **no PayTo registration step**, but the hackathon says x402 sellers register their PayTo: do it in the Loops submission form (`x402 PayTo address`).
 - **Attribution in x402 settlements:** not stated on the page. Ask the Self/Altana/Celo channels how the tag reaches the settlement transaction before counting on it.
 - Example repo: https://github.com/celo-org/x402-celo-example (not read yet).
+
+## 15. Self Co-Pilot guidance (2 Dec 2026), with what we adopted
+
+The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decisions:
+
+| Co-Pilot said | Decision |
+|---|---|
+| Put the identity check before the 402 challenge | **Adopted**: `service/paid-score.js` (validate wallet, then `SelfAgentVerifier.auth()`, then x402). Tested: an unverified agent is never asked to pay. |
+| Use `SelfAgentVerifier` in the request path, not only registry reads | **Adopted**: `service/self-verifier.js`. Link this line in the submission. The direct registry check in `service/self.js` stays for card opening (one card per person via the nullifier). |
+| Key the shared limit on the nullifier, not `sybilLimit` | **Already done** (`getHumanNullifier` is the card's human id). |
+| Dispute Kit: log agentId and a hash of the human per payment | **Adopted**: score calls and card purchases are logged with `humanHash`, never the nullifier. |
+| `requireAge(18)`, per-agent `rateLimit` | **Adopted** in `buildSelfVerifier`. |
+| Proof expiry: `isExpiringSoon` is not in the docs | **Wrong**: the SDK's verify result has `proofExpiresAt` and `isExpiringSoon`. Use them (later: freeze the card when the proof expires). |
+| Registry cap of 10 agents per human is not in the docs | It is on https://docs.self.xyz/docs/agent-id/overview/ and the smart-contracts page (read 2 Dec). Re-check on-chain. |
+| Drop Altana, use a plain tagged transaction | **Rejected**: we target both tracks, and the real Altana session flow already works on Sepolia. Altana stays the secondary track. |
+| x402 payments carry no attribution tag; register PayTo | Plausible (matches the hackathon rule that x402 sellers register PayTo), but **not verified**. Ask in the Telegram group. |
+| Aadhaar on mainnet and `requireOFAC()` | Still **unknown**. Ask on Self's Discord (important if testers only have Aadhaar). |
+| Payers must be outside the team and not funded by us; self-trading scores zero | Matches the hackathon rules. Our own test payments will not count as real use. |
+| Demo order: refusal, agent-info, 402 then pay then 200, duplicate card refused | **Adopted** as the demo script. |
+| Skip ReputationRegistry, the passport dashboard | **Adopted** (cut for time). |
+| Regulation caveat wording | **Adopted**: "Demonstration only. Card numbers are mock values on a test rail, no card network, no real credit. Any real credit product would need lender licensing, KYC/AML and consumer-credit review." |
 
 **Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
