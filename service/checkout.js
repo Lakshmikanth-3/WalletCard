@@ -117,7 +117,7 @@ function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts
     const plan = mutate((d) => {
       const p = { id: d.plans.length + 1, ...buildPlan({ cardId, owed: owedAfter, now, repaid, dueDates }), choice };
       d.plans.push(p);
-      d.purchases.push({ cardId, merchant, amount: Number(fmt(amt)), txHash: tx.hash, at: now, planId: p.id });
+      d.purchases.push({ cardId, merchant, amount: Number(fmt(amt)), txHash: tx.hash, at: now, planId: p.id, humanHash: ethers.keccak256(card.humanId) }); // dispute kit: who authorised it, as a hash
       return p;
     });
     const gaps = plan.instalments.map((i, k) => i.dueAt - (k ? plan.instalments[k - 1].dueAt : now));
