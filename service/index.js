@@ -42,8 +42,22 @@ async function readHistory(wallets) {
 }
 const exclude = () => [process.env.CARDPOOL_ADDRESS].filter(Boolean);
 
-const underwrite = async ({ wallets, poolAvailable }) =>
+// Testnet demo only: a brand-new wallet has no history, so the real score would refuse every card.
+// UNDERWRITE_DEMO=1 gives a fixed, clearly labelled score. It is impossible on mainnet.
+const demoUnderwrite = async ({ poolAvailable }) => ({
+  score: 740,
+  limit: Math.min(50, Math.floor(poolAvailable)),
+  topFactors: [
+    { factor: "demo", points: 0, max: 0, text: "TESTNET DEMO SCORE: real wallet history is only read on mainnet" },
+    { factor: "income", points: 0, max: 0, text: "Example: income in 6 of the last 6 months" },
+    { factor: "age", points: 0, max: 0, text: "Example: wallet active for 200 days" },
+  ],
+});
+if (process.env.UNDERWRITE_DEMO === "1" && NET === "celo") throw new Error("UNDERWRITE_DEMO=1 is not allowed on mainnet");
+const realUnderwrite = async ({ wallets, poolAvailable }) =>
   scoreWallet({ history: await readHistory(wallets), now: clock(), ownWallets: wallets, exclude: exclude(), poolAvailable });
+const underwrite = process.env.UNDERWRITE_DEMO === "1" ? demoUnderwrite : realUnderwrite;
+if (process.env.UNDERWRITE_DEMO === "1") console.log("Underwriting: DEMO score (testnet only)");
 
 const rescore = async (cardId, { onTime }) => {
   const db = store.load();
