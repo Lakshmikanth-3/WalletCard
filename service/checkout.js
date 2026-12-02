@@ -31,7 +31,10 @@ function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts
     mutate((db) => {
       const alert = { id: db.alerts.length + 1, cardId, at: clock(), status: "open", ...fields };
       db.alerts.push(alert);
-      notify(alert);
+      try { // a broken channel must never break checkout
+        const p = notify(alert);
+        if (p && p.catch) p.catch(() => {});
+      } catch {}
       return alert;
     });
   const record = (cardId, a) => mutate((db) => void db.attempts.push({ cardId, at: clock(), ...a }));
