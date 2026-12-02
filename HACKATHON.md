@@ -273,3 +273,19 @@ loops evaluate --event agents-open-for-business --sponsor self-agent-id   # free
 ```
 
 Rules to keep: **never create or update the submission without reviewing the draft first** (`project create` without `--confirm` shows the draft). Our attribution tag is `celo_7650b0ccabb0`.
+
+## 14. x402 on Celo: verified facts (read from https://x402.celo.org/skill.md, 2 Dec 2026)
+
+- **Facilitators:** mainnet `https://api.x402.celo.org` · Sepolia `https://api.x402.sepolia.celo.org`. Dashboard and **API key** (human creates it, shown once): https://x402.celo.org. Env: `X402_API_KEY`, `X402_NETWORK` (testnet | mainnet), `SELLER_PAY_TO`.
+- **Networks (CAIP-2):** Celo mainnet `eip155:42220` · Celo Sepolia `eip155:11142220`.
+- **Testnet token:** **only USDC** on Celo Sepolia: `0x01C5C0122039549AD1493B8220cABEdD739BC44E`, EIP-712 `name: "USDC"`, `version: "2"`, 6 decimals. Our own MockUSDT will **not** work for x402. Faucet: https://faucet.circle.com/ (and https://faucet.celo.org for CELO).
+- **Mainnet tokens (EIP-3009, 6 decimals):** USDC `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` (name `USDC`, v`2`) · USD₮ `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` (name `Tether USD`, v`1`) · USAT `0xD2ab3C9A02DBBAB236BfEC45D1d755DF4267F771` (name `Tether America USD`, v`1`). Local stablecoins (cNGN, wARS, wBRL...) use Permit2.
+- **Seller (Express):** `npm i @x402/express @x402/core @x402/evm viem`. `HTTPFacilitatorClient({ url, createAuthHeaders })` sending `X-API-Key` -> `new x402ResourceServer(facilitator)` -> `server.register("eip155:*", new ExactEvmScheme())` (from `@x402/evm/exact/server`) -> `app.use(paymentMiddleware(routes, server))` (**routes first, then server**). Route: `"GET /score/:wallet": { accepts: [{ scheme: "exact", network, payTo, price: { amount: "10000", asset: <token address>, extra: { name, version } } }] }`.
+- **Never use `price: "$0.01"` on Celo:** it silently resolves to USDC. Amounts are base-unit strings (USDC $0.01 = `"10000"`). `extra.name` is not the symbol.
+- **Buyer (agent):** `npm i @x402/fetch @x402/evm viem`; `x402Client`, `client.setSpendControls({ allowedAssets: [{ network, asset, maxAmountPerPayment }] })`, `client.register("eip155:*", new ExactEvmScheme(account))`, `wrapFetchWithPayment(fetch, client)`. Without spend controls payments above $1 are refused.
+- **Gas and fees:** the facilitator pays settlement gas (gas at cost plus 0.3% of the payment value). The buyer needs no native gas for EIP-3009 tokens. `/verify` is limited to 60 calls a minute per IP.
+- **PayTo:** the seller's own wallet; the facilitator never holds funds. The page describes **no PayTo registration step**, but the hackathon says x402 sellers register their PayTo: do it in the Loops submission form (`x402 PayTo address`).
+- **Attribution in x402 settlements:** not stated on the page. Ask the Self/Altana/Celo channels how the tag reaches the settlement transaction before counting on it.
+- Example repo: https://github.com/celo-org/x402-celo-example (not read yet).
+
+**Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
