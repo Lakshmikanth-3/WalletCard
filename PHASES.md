@@ -1,7 +1,7 @@
 # WalletCard v4: phases, tests and a worked example
 
 Run from `C:\HACK\celo` (capital `C:`): `npm test`, or `npm run test:phaseN` for one phase.
-**101 tests passing** on a local chain. Nothing is deployed and nothing has run against the real Self or Altana.
+**122 tests passing** on a local chain. Nothing is deployed and nothing has run against the real Self or Altana.
 
 ## Phases
 
@@ -17,8 +17,10 @@ Run from `C:\HACK\celo` (capital `C:`): `npm test`, or `npm run test:phaseN` for
 | 8 | Security agent: rules, block, freeze | F25-F26, F28 | `service/security.js` | 13 |
 | 9 | Payment agent: session executor, auto-repay, pay-when-paid | F20-F22 | `service/payment-agent.js` | 11 |
 | 10 | Checkout + API: the full journeys (W1-W8) | F14, F16-F17, F27, F30 | `service/checkout.js`, `app.js` | 21 |
-| 11 | Live integrations: Self, Altana, x402, Telegram | F1, F15, F35-F36 | | not started |
-| 12 | Deploy and pilot | | `scripts/deploy.js` | not started |
+| 11 | Fraud alerts: Telegram + email, per-card contacts, one-time Telegram link | F27 | `service/notifier.js` | 15 |
+| 12 | Attribution tag on every mainnet transaction | hackathon rule | `service/tagged-wallet.js` | 6 |
+| 13 | Live integrations: Self, Altana, x402 | F1, F15, F35-F36 | | not started |
+| 14 | Deploy and pilot | | `scripts/deploy.js` | not started |
 
 ## Worked example: Arun, freelance developer
 
@@ -45,7 +47,7 @@ Fraud night (Meera's card): the first 15 USDT purchase at an unknown store passe
 2. **Self registry functions are assumed** (`isVerifiedAgent`, `getHumanId`), not confirmed.
 3. **Underwriting reads history over RPC**, bounded by `LOOKBACK_BLOCKS`. A real 6-month history needs an explorer/indexer API.
 4. **x402 is not built:** the paid card-status check and agent purchases through the Celo facilitator (F15, F35-F36).
-5. **Alerts only print to the console** (no Telegram or email yet).
+5. **Alert channels need your credentials** (Telegram bot token, SMTP login). Without them the service logs the alert and sends nothing.
 6. **Pay-when-paid has no income watcher.** `onIncoming` is tested; nothing calls it from chain events yet.
 7. **If the scheduler is down,** an on-time payment can be marked late when it is next seen.
 8. **Single server holds the vault key** (`VAULT_KEY`). Fine for a pilot, not for production.
