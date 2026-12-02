@@ -1,0 +1,179 @@
+# Agents Open for Business: hackathon reference
+
+Saved from the hackathon page so it can be checked against the finished project.
+Loops House x Celo. Slug: `agents-open-for-business`.
+Install the Loops skill: `npx loopshouse add agents-open-for-business` (done). Sign in: `loops auth login`.
+
+> **Timezone note:** the page times are GMT. The submission deadline is **Mon 7 Dec 2026, 09:00 GMT = 14:30 IST**.
+
+---
+
+## 1. The brief
+
+Build agents that do real jobs, where the world's money meets local markets.
+Start with a task a real person or business needs done, build the agent that does it, and show it working
+**on Celo mainnet with tagged onchain activity**.
+
+On Celo, agents can pay per request over x402 in dollar stablecoins and local currencies, convert between
+currencies onchain, sign in and check out on regular websites without seeing a card or password, show that a
+real person stands behind them, and act from wallets their owners keep custody of, within limits people set.
+
+## 2. Tracks and prizes ($5,000 total)
+
+| Track | Sponsor | Prizes | What it wants |
+|---|---|---|---|
+| **Altana Smart Agentic Wallets** (our primary) | Altana | 1st $750 + 25,000 XP, 2nd $250 + 10,000 XP; product reviews earn 5,000 XP each (up to 10, one per team) | Agents acting from a **non-custodial Altana wallet** under a **session key** a person grants: spend cap, allowlist of contracts, expiry; enforced onchain and revocable in one transaction. Agents that pay their way over x402 inside that cap are in scope. |
+| **Self Agent ID: Verified Agent Payments** (our secondary) | Self | 1st $700, 2nd $300 | Services where Self Agent ID **decides who gets served, paid or limited**, with payments through x402. |
+| Agent Vault: Online & Onchain Checkouts | Self | 1st $700, 2nd $300 | Agents that sign in, check out and pay on regular websites with Agent Vault (never seeing card or password) and pay onchain with x402. |
+| Stablecoin Corridors | Textile FX | 1st $1,000, 2nd $600, 3rd $400 | Agents that pay, get paid or pay out in local stablecoins, converting on Textile FX (USD₮ ↔ cNGN, IDRX, wARS, wBRL, wMXN, wCOP). |
+
+One project can enter all four tracks and win in up to two (one placement per track).
+
+## 3. Rules (all tracks)
+
+- [ ] **Celo mainnet only** (testnet references in the repo are fine).
+- [ ] **Every entry registers its agent on ERC-8004** (required). **Self Agent ID is recommended.**
+- [ ] **Public GitHub repo at registration** that still resolves at judging.
+- [ ] **Attribution tag in every transaction you want counted.** x402 sellers also register their **PayTo address**.
+- [ ] **Code written during the hackathon, from 20 Nov.**
+- [ ] A project can win in up to two tracks, one placement per track.
+- [ ] **Sponsored gas is not a builder contribution.**
+- [ ] Follow **@Celo** and **@CeloDevs** on X (a required field in the submission form).
+- Paying for services on **buy** is optional; paid calls on buy from your agent count in your favour as real use.
+
+## 4. How winners are decided
+
+**Altana and Stablecoin Corridors** (25% each):
+1. Quality of execution: works on mainnet end to end; clear repo; a judge can follow the README to reproduce the core flow.
+2. Clear value proposition: one or two sentences on what the agent does, for whom, and why it beats today's way.
+3. Initial traction with **tagged onchain activity**: tagged txs and x402 payments to registered PayTo addresses, from **independent users**, during the hackathon window. Repeat use beats one-off volume.
+4. **A named user and a real job done**: names a person or business, the job, and what it saves them.
+
+**Self Agent ID and Agent Vault**:
+1. Quality of the integration (30%): the sponsor tech is central, not an add-on; works on mainnet; reproducible README.
+2. Innovation and value proposition (30%).
+3. A named user and a real job done (25%).
+4. Real use (15%): used during the hackathon, including x402 payments the agent makes or receives.
+
+Each track has its own requirements; **a project that misses one is not scored in that track.**
+Celo DevRel shortlists from onchain data and the Loops judge's reading of your repo.
+Textile and Celo Core Co. judge Corridors; Self judges Agent Vault and Self Agent ID; Altana judges the Altana track.
+
+### Track-specific requirements
+
+**Stablecoin Corridors** (given on the page):
+- At least one tagged Textile FX conversion on Celo mainnet in a listed corridor, used in the product flow.
+- Payments in a local stablecoin reach a recipient outside the team.
+- ERC-8004 identity.
+- Arbitrage, self-trading and acting as a Textile maker do not count.
+
+**Altana**: wallet on Celo mainnet; session key with cap / allowlist / expiry shown; a **revoke** transaction and the agent stopped; the Altana wallet address in the submission (XP is credited to it).
+**Self Agent ID**: Self Agent ID on mainnet (`GET https://agent-api.self.xyz/api/agent/info/42220/<agentId>`); at least one x402 payment via Celo's facilitator; the identity check changes behaviour; verified agents served, unverified refused; X post tagging @selfxyz and @Celo.
+(These two are from the PRD and the Loops skill; re-check the track pages for exact wording.)
+
+## 5. Timeline
+
+| When | What |
+|---|---|
+| Fri 20 Nov, 14:00 GMT | Build opens, kickoff livestream |
+| Tue 24 Nov, 14:00 GMT | Self livestream (Agent Vault and Agent ID); AskBots review round 1 |
+| Wed 25 Nov, 14:00 GMT | Altana livestream |
+| Tue 1 Dec, 14:00 GMT | Stablecoin Corridors livestream |
+| Fri 4 Dec | AskBots review round 2 (posted as GitHub issues on your repo) |
+| **Mon 7 Dec, 09:00 GMT** | **Submissions close** |
+| Fri 11 Dec | Winners announced |
+
+## 6. Beyond the prizes
+
+- Two AskBots reviews of every registered project (24 Nov and 4 Dec), posted as GitHub issues on your repo.
+- 3 months of Agent Vault Plus free; 3 months of Chainstack Growth Plan free.
+- 700+ services your agent can use through **buy**.
+- Weekly office hours with Celo DevRel (Thursdays 17:30 IST per the PRD).
+- Prezenti Grants: Frontier pool of $45,000 for AI and agent infrastructure on Celo, up to $15,000 each, applications open until **29 Dec**.
+
+## 7. Attribution tag (the rule most likely to cost us)
+
+Only Celo mainnet counts. **A transaction sent without the tag can never be credited later.**
+1. The tag is issued the moment you enroll: `loops project get --event agents-open-for-business` shows `celo.attributionTag` and `celo.dataSuffix`.
+2. Tag every transaction where the wallet client is built. In this repo: `ATTRIBUTION_DATA_SUFFIX` in `.env.mainnet`, applied by `service/tagged-wallet.js`; the service refuses to start on mainnet without it.
+3. Check the **first** tagged transaction: `verifyTx` from `@celo/attribution-tags` (needs 0.5.0+), then press **Find it** in the Celo checklist on the Loops submit page.
+4. Register the agent wallet and its ERC-8004 identity **from that wallet** before the deadline.
+
+## 8. Submission fields (from the Loops form)
+
+Required: Agent wallet · Team contacts · Payout wallet on Celo · ERC-8004 agent ID · Attribution tag · Named user · Founder/project handles on X · Follow @Celo and @CeloDevs on X.
+Optional: Region · Self Agent ID (mainnet agentId) · x402 PayTo address · buy transaction hashes · per-track details (Altana / Corridors / Agent Vault / Self) · Public X post.
+**The entry is not complete until `loops project get` shows `project.celo.agentWallet`.**
+Never create or update the submission without reviewing the draft first (`project create` without `--confirm`).
+
+## 9. Token and contract addresses (Celo mainnet, chain 42220)
+
+| Item | Address |
+|---|---|
+| USD₮ (6 decimals) | `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e` |
+| USDC | `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` |
+| cNGN | `0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f` |
+| IDRX | `0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22` |
+| wARS | `0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D` |
+| wBRL | `0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0` |
+| wMXN | `0x337E7456B420bD3481e7FA61fA9850343d610d34` |
+| wCOP | `0x8a1D45e102e886510e891d2Ec656a708991e2D76` (wFIAT tokens use **18** decimals) |
+| Textile LimitOrderReactor | `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3` |
+| ERC-8004 Identity registry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
+| ERC-8004 Reputation registry | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` |
+| Self Agent ID registry | `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944` |
+| Altana KeyStore | `0x83b30935f36d6ccf9B1ec3b5E47F2866b97cd27c` |
+| Altana KeyStoreController | `0x47bA5fc2A5b0CcB24BA3fAC9D4B59400eE9fd1D6` |
+| Altana relay | `https://relay.altana.network` |
+| x402 facilitator (mainnet) | `https://api.x402.celo.org` |
+| x402 facilitator (Sepolia) | `https://api.x402.sepolia.celo.org` |
+
+(The last six come from our PRD, not the page. Verify on Celoscan before relying on them.)
+
+## 10. Resource links
+
+**Faucets and funds**
+- Hackathon CELO faucet, code `PM2M4C`: https://app.faucetdrops.io
+- Hackathon USD₮ faucet, code `QXO4ND`: https://app.faucetdrops.io
+- Celo Sepolia (testnet) faucet: https://faucet.celo.org/celo-sepolia
+- Google Cloud Web3 faucet (Celo Sepolia): https://cloud.google.com/application/web3/faucet/celo/sepolia
+- Buy CELO: https://docs.celo.org/home/exchanges · On-ramps: https://docs.celo.org/home/ramps
+- Pay gas in USDC/USDT (fee abstraction): https://docs.celo.org/developer/fee-abstraction
+- Bridge in (Squid Router): https://v2.app.squidrouter.com/ · Other bridges: https://docs.celo.org/tooling/bridges/bridges
+
+**Hackathon**
+- Loops submit page: https://www.loops.house/agents-open-for-business/playground/submit
+- Telegram group: https://t.me/celoagenthackathons
+- Celopedia: https://celopedia.celo.org
+- Attribution tags: https://github.com/celo-org/attribution-tags/blob/main/BUILDERS.md · https://www.npmjs.com/package/@celo/attribution-tags
+
+**Celo**
+- RPC `https://forno.celo.org` · explorer https://celoscan.io
+- Sepolia RPC `https://forno.celo-sepolia.celo-testnet.org` · explorer https://celo-sepolia.blockscout.com
+- x402 on Celo: https://x402.celo.org
+- ERC-8004 on Celo: https://docs.celo.org/build-on-celo/build-with-ai/8004 · 8004scan: https://8004scan.io
+- buy (agent service marketplace): https://usebuy.ai
+
+**Sponsors**
+- Altana: https://altana.network · docs https://docs.altana.network (grant-session: https://docs.altana.network/sdk/grant-session)
+- Self Agent ID docs: https://docs.self.xyz (overview: https://docs.self.xyz/docs/agent-id/overview/) · https://self.xyz
+- Agent Vault: https://agentvault.io · docs https://docs.agentvault.io · dashboard https://app.agentvault.io/dashboard/wallet
+- Textile FX: https://app.textilecredit.com · docs https://fx-docs.textilecredit.com
+- Ripio ramp format: `https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&amount=10000&address=0x...`
+
+## 11. Check at the end (our project vs this page)
+
+| Requirement | Status |
+|---|---|
+| Public GitHub repo, code from 20 Nov | Repo exists: https://github.com/Lakshmikanth-3/WalletCard (check it is public before registering) |
+| Celo mainnet deployment of CardPool | **Not done** (testnet deployed) |
+| Attribution tag on every counted tx | Code done; **tag not yet fetched** (needs `loops auth login`) |
+| ERC-8004 registration from the agent wallet | Not done |
+| Self Agent ID (mainnet) with a real check that changes behaviour | Registry check built against assumed function names; **not verified** |
+| Altana wallet, session key, revoke tx | Local model only; **not connected** |
+| x402 payment via Celo facilitator + PayTo registered | Not built |
+| Named user + real job + independent users | Not started |
+| Revoke shown on mainnet | Not done |
+| Demo video, X post (tag @selfxyz, @Celo), README a judge can follow | Not done |
+| Follow @Celo and @CeloDevs on X | You |
+| Pool funding disclosed (backer) | Not started |
