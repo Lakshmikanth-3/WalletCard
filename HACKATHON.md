@@ -209,3 +209,67 @@ No Discord or Telegram for Loops House itself is published on loops.house; the h
 | Demo video, X post (tag @selfxyz, @Celo), README a judge can follow | Not done |
 | Follow @Celo and @CeloDevs on X | You |
 | Pool funding disclosed (backer) | Not started |
+
+## 12. Official track requirements (from `loops evaluate`, 2 Dec 2026) and our status
+
+A project that misses a requirement is **not scored in that track**. Status as of 2 Dec: `[x]` done, `[~]` partly (testnet or not wired in), `[ ]` not done.
+
+### Altana Smart Agentic Wallets (weights: execution 25, value proposition 25, tagged onchain traction 25, named user + real job 25)
+- [~] Agent acts from an Altana wallet **on Celo mainnet** (works on Celo Sepolia: `scripts/altana-sepolia-demo.mjs`; not wired into the running service; no mainnet wallet yet)
+- [~] At least one session key with a spend cap, contract allowlist or expiry, **shown in the demo** (built and run on Sepolia)
+- [~] The demo shows a **revoke transaction and the agent being stopped** (done on Sepolia: "Key hash ... is unknown" after revoke)
+- [ ] **ERC-8004 identity** registered from the agent wallet
+- [ ] Tagged mainnet activity from independent users; a named user and a real job
+- [ ] Altana wallet address in the submission (prize XP is credited to it)
+- Optional **product reviews** (5,000 XP each, up to 10): need an Altana wallet and session key set up on **mainnet**; post in Altana's Telegram "SDK - Bug Report" channel with a tx hash (https://t.me/c/4417581467/15), then paste the link in the submission.
+- Altana resources: SDK setup https://docs.altana.network/sdk/setup (pick CELO) · networks and fee stablecoins https://docs.altana.network/concepts/networks · explorer https://explorer.altana.network · XP https://xp.altana.network and https://xp.altana.network/rules · MCP https://docs.altana.network/mcp · GitHub https://github.com/altananetwork
+
+### Self Agent ID: Verified Agent Payments (weights: integration 30, innovation 30, named user + real job 25, real use 15)
+- [ ] Agent registered with Self Agent ID **on Celo mainnet**; submit its agentId. Judges check `GET https://agent-api.self.xyz/api/agent/info/42220/<agentId>`
+- [ ] **At least one x402 payment through Celo's native facilitator** (submit the hash). x402 is not built (no `@x402/*` packages installed)
+- [~] **Identity changes what the product does**: the service checks the human proof before it serves, pays or limits an agent; link the file and line. Built at `service/self.js:20-33`, used at `service/app.js:85` (card refused with 403 when unverified; one card per person via the nullifier). Tested against a mock with the real interface; the real registry and `SelfAgentVerifier` are not used yet
+- [~] **Demo shows a verified agent paying or getting paid and an unverified agent turned away**; two agents of one person share one limit (the one-limit-per-person part is built and tested: `test/phase2-identity`, `test/phase10-journey`)
+- [ ] **ERC-8004 identity**
+- [ ] **Public X post** from a team member with what you built, a demo clip and the repo link, tagging **@selfxyz and @Celo**
+- Common mistakes (from the page): testnet accepts **mock passports only**, real passports work on mainnet; the verifier allows one agent per person by default, use `.sybilLimit(0)` while testing; verify the **raw request body**, not re-serialised JSON.
+- Demo tip from Self: **show the rejection.** The agent that gets turned away is your best moment.
+- Self ideas that match us: "Agent Tab" (pay-later tab for human-backed agents settled over x402, with limits per person rather than per wallet) and "Know-Your-Agent Gateway".
+- Resources: quickstart https://docs.self.xyz/docs/agent-id/quickstart/ · REST API https://docs.self.xyz/docs/agent-id/rest-api/ · troubleshooting https://docs.self.xyz/docs/agent-id/troubleshooting/ · Postman https://www.postman.com/self-labs/self-agent-id/overview · GitHub https://github.com/selfxyz/self-agent-id · mock passports https://docs.self.xyz/docs/self-enterprise/guides/using-mock-passports/ · supported countries https://docs.self.xyz/docs/self-enterprise/reference/supported-countries/
+- Coding-agent setup: `claude mcp add --transport http self-agent-id https://agent-api.self.xyz/api/mcp` · `claude mcp add --transport http self-docs https://mcp.self.xyz/mcp` · `npx @selfxyz/skills add agent-id`
+- x402 on Celo: integration guide https://x402.celo.org/skill.md · facilitator source https://github.com/celo-org/x402-facilitator
+- Self perks: 3 months of Agent Vault Plus free; support on Self's Discord; winners featured on Self's X and blog.
+
+## 13. The Loops agent skill (from the hackathon page)
+
+**Build with your own coding agent.** One command installs the `loops` CLI, writes this hackathon's skill into your coding agent (via the open `.agents` standard), and signs you in. Your agent can then ideate, query sponsor knowledge graphs, manage your submission and evaluate your project, straight from your repo.
+
+```
+npx loopshouse add agents-open-for-business
+```
+
+- Needs **Node 20.12+** (22 LTS recommended). Check with `node -v`; switch with `nvm use 22`.
+- Sign-in opens in the browser (Google, GitHub or an email code); nothing to copy or paste.
+- Run it in the project directory. It asks which agents to install to, then signs you in. **Re-run it any time to pick up the event's latest sponsors and deadlines.**
+- One sponsor only: `npx loopshouse add agents-open-for-business <sponsorSlug>` (slugs: `stablecoin-corridors`, `agent-vault`, `self-agent-id`, `altana`).
+
+**How it works.** A skill is a small instruction file your coding agent reads; this one teaches it everything about the hackathon (sponsors, bounties, docs, deadlines). Steps: (1) run the command, (2) sign in, (3) just ask in plain English.
+
+| What the agent can do | Try asking |
+|---|---|
+| Ideate: brainstorm ideas aimed at real sponsor bounties | "Give me 3 project ideas for this hackathon's bounties." |
+| Query sponsor docs: answers from each sponsor's knowledge graph | "Using the sponsor's docs, how do I authenticate with their API?" |
+| Self-evaluate: score your project against the judging criteria before you submit | "Evaluate my project against the sponsor's judging criteria." |
+| Save notes: pin ideas and artifacts for this event | "Save this plan as an artifact called 'MVP scope'." |
+
+**Our setup (done 2 Dec):** skill installed in `.claude/skills/` and `.agents/skills/` (both git-ignored); signed in; **100 credits** (1 credit per knowledge query or mentor turn). Handy commands:
+
+```
+loops auth status
+loops project get --event agents-open-for-business      # attribution tag and data suffix
+loops project fields --event agents-open-for-business    # every submission field and what is missing
+loops credits --event agents-open-for-business
+loops evaluate --event agents-open-for-business --sponsor altana          # free: evaluator prompt
+loops evaluate --event agents-open-for-business --sponsor self-agent-id   # free: evaluator prompt
+```
+
+Rules to keep: **never create or update the submission without reviewing the draft first** (`project create` without `--confirm` shows the draft). Our attribution tag is `celo_7650b0ccabb0`.
