@@ -309,4 +309,15 @@ The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decis
 | Skip ReputationRegistry, the passport dashboard | **Adopted** (cut for time). |
 | Regulation caveat wording | **Adopted**: "Demonstration only. Card numbers are mock values on a test rail, no card network, no real credit. Any real credit product would need lender licensing, KYC/AML and consumer-credit review." |
 
+### Self Discord answer (ticket #307, 2 Dec 2026; a bot answer, "a teammate can step in")
+
+- **Aadhaar is accepted** by the Agent ID registry on Celo mainnet as a document type.
+- **`requireOFAC()` breaks Aadhaar:** it only reads `ofac[0]` (the passport-number check), which is always `false` for Aadhaar, EU ID cards and other non-passport documents. Aadhaar users then fail with "Agent's human did not pass OFAC screening" even if screened. **We never call `requireOFAC()`** (matches the PRD). If OFAC is ever needed: build the verifier with `.includeCredentials()`, check `credentials.ofac[1]` or `[2]` yourself, and register with `ofac: true`.
+- **Celo Sepolia accepts mock passports only** (real documents fail with `InvalidIdentityCommitmentRoot`), so **testers with only Aadhaar can try the real flow only on mainnet.**
+- **Registration modes:** `linked`: you pass `humanAddress` and the human's wallet owns the agent NFT. `wallet-free`: no human wallet; the agent's own address owns the NFT; **export the key with `session.exportKey()` within 30 minutes of completion**; if it is lost, the human deregisters with a scan and registers again. Both export the generated agent key. Use the same disclosures when you deregister or refresh.
+- Docs: https://docs.self.xyz/docs/agent-id/registration-modes/ · https://docs.self.xyz/docs/agent-id/sdk-integration/
+- Not answered: whether `requireAge(18)` works for Aadhaar (the registration needs `disclosures: { minimumAge: 18 }`), and who pays the mainnet registration gas.
+
+**Design decision this forces (one identity for everything):** our card check reads the registry with the *wallet address as the agent key*. That works when the cardholder's wallet **is** the registered agent. So register in **`wallet-free` mode**, export the agent key straight away into `.env`, and use that same key as (a) the Self agent that signs requests, (b) the Altana admin signer (the Altana wallet address is the EOA's own address, verified on Sepolia), and (c) the x402 buyer. Then "a verified agent paying" is literally one address. In `linked` mode the wallet is not the agent key and our check would refuse it. Security note: this puts an admin-capable key in the agent's hands; for a production design the agent would hold only the Altana session key.
+
 **Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
