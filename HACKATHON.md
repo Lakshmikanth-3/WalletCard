@@ -332,3 +332,24 @@ The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decis
 **Design decision this forces (one identity for everything):** our card check reads the registry with the *wallet address as the agent key*. That works when the cardholder's wallet **is** the registered agent. So register in **`wallet-free` mode**, export the agent key straight away into `.env`, and use that same key as (a) the Self agent that signs requests, (b) the Altana admin signer (the Altana wallet address is the EOA's own address, verified on Sepolia), and (c) the x402 buyer. Then "a verified agent paying" is literally one address. In `linked` mode the wallet is not the agent key and our check would refuse it. Security note: this puts an admin-capable key in the agent's hands; for a production design the agent would hold only the Altana session key.
 
 **Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
+
+## 16. Self Co-Pilot round 2 (2 Dec 2026): what we adopt, and where the Co-Pilot was wrong
+
+**Adopted**
+- **Pass/fail track:** missing any requirement means the project is not scored in the track. Most common misses: agent not verified on mainnet, payment not through Celo's facilitator, verifier not in the request path, demo only on testnet.
+- **x402 hash:** submit the settlement transaction and link it on Celoscan. One payment from our own agent satisfies the requirement; independent payers raise "real use".
+- **Real use:** independent payers are wallets outside the team and not funded by us. Aim for a handful of genuine payments from distinct outside wallets, not a burst from one. Paid calls our agent makes to services on buy also count.
+- **Named user evidence:** name, role, the job done, the payment hash and a short quote, with their permission. A classmate outside the team counts if they really used it.
+- **Demo shows both sides:** the verified agent paying (buyer) and our service serving it (seller), plus the refusal of an unverified agent.
+- **Name Self's idea "Agent Tab"** (pay-later tab for human-backed agents, limits per person rather than per wallet) as the headline. Dispute Kit is a feature of it.
+- **Priority order:** (1) a working mainnet flow, (2) real use and a named user (about 40% of the score between them), (3) the submission package.
+
+**Corrected**
+- "You have the X post": **we do not.** Still to do: a post from a team member with the demo clip and repo link, tagging @selfxyz and @Celo.
+- "Not stated whether two agents of one person can be registered on mainnet": **the Self team (MEHTA) said the registry allows 10 agents per person on mainnet.** So one real person can register two agents and show the same `getHumanNullifier`; our verifier needs `.sybilLimit(3)` (or higher) for that, with our own single credit limit per nullifier. Testnet needs `.sybilLimit(0)`.
+- "Registry cap of 10 is not in the docs": it is (overview and smart-contracts pages) and the Self team confirmed it.
+- "The form's two ID fields are probably the same": the Self bot confirmed its registry **is** an ERC-8004 registry, so registering there gives an ERC-8004 agentId. Whether the organisers also want Celo's separate ERC-8004 registry is still unconfirmed (left for the organisers; ask when convenient).
+
+**New requirement this exposes: a hosted endpoint.** Judges cannot scan a passport or use our private keys, and they judge from 7 to 11 Dec. The paid endpoint must stay **reachable on the internet through judging**, plus a recorded demo. Decision needed: where the server runs (a cheap host or a tunnel from a machine that stays on). Never share the agent's private key.
+
+**Judge-ready package (build the README only when the owner says so):** hosted URL; Self agentId and agent wallet; ERC-8004 id; the x402 settlement hash; the verifier file and line (`service/self-verifier.js`, `service/paid-score.js`); a `curl` that shows the 401/403 refusal; the agent-info API check `https://agent-api.self.xyz/api/agent/info/42220/<agentId>`; required env vars and setup steps; an honest note that one address is verified agent, Altana wallet and payer.
