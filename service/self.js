@@ -1,13 +1,20 @@
-// Self Agent ID check. Returns { verified, humanId } for an agent/wallet address.
+// Self Agent ID check. Returns { verified, humanId, agentId } for an agent/wallet address.
 //
-// OPEN QUESTION (PRD §16 Q3): confirm the real registry functions on Celoscan. The ABI below
-// is our ASSUMED interface (mirrored by contracts/test/MockSelfRegistry.sol for tests).
+// Interface verified against https://docs.self.xyz/docs/agent-id/smart-contracts/ (2 Dec 2026):
+//   isVerifiedAgent(bytes32 agentKey) -> bool        agentKey = bytes32(uint256(uint160(address)))
+//   getAgentId(bytes32 agentKey)      -> uint256     0 when not registered
+//   isProofFresh(uint256 agentId)     -> bool        isVerifiedAgent stays true AFTER expiry, so check this too
+//   getHumanNullifier(uint256 agentId)-> uint256     one per human: our one-person-one-card key
 const { ethers } = require("ethers");
 
 const REGISTRY_ABI = [
-  "function isVerifiedAgent(address agent) view returns (bool)",
-  "function getHumanId(address agent) view returns (bytes32)",
+  "function isVerifiedAgent(bytes32 agentKey) view returns (bool)",
+  "function getAgentId(bytes32 agentKey) view returns (uint256)",
+  "function isProofFresh(uint256 agentId) view returns (bool)",
+  "function getHumanNullifier(uint256 agentId) view returns (uint256)",
 ];
+
+const agentKeyOf = (address) => ethers.zeroPadValue(address, 32);
 
 function makeSelfChecker({ mode = "registry", registry, runner }) {
   if (mode === "dev") {
@@ -15,10 +22,15 @@ function makeSelfChecker({ mode = "registry", registry, runner }) {
   }
   const reg = new ethers.Contract(registry, REGISTRY_ABI, runner);
   return async (address) => {
-    if (!(await reg.isVerifiedAgent(address))) return { verified: false };
-    // No address-based fallback: it would silently break one-person-one-card.
-    return { verified: true, humanId: await reg.getHumanId(address) };
+    const key = agentKeyOf(address);
+    if (!(await reg.isVerifiedAgent(key))) return { verified: false };
+    const agentId = await reg.getAgentId(key);
+    if (agentId === 0n) return { verified: false };
+    if (!(await reg.isProofFresh(agentId))) return { verified: false, reason: "PROOF_EXPIRED" };
+    // The nullifier is the same for every agent key of one person, so it is the card's human id.
+    const nullifier = await reg.getHumanNullifier(agentId);
+    return { verified: true, agentId, humanId: ethers.zeroPadValue(ethers.toBeHex(nullifier), 32) };
   };
 }
 
-module.exports = { makeSelfChecker, REGISTRY_ABI };
+module.exports = { makeSelfChecker, REGISTRY_ABI, agentKeyOf };
