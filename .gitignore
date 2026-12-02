@@ -4,3 +4,7 @@ cache
 .env
 data
 celo.md
+.env.*
+!.env.example
+.agents/
+.claude/
