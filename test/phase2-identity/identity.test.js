@@ -31,6 +31,13 @@ describe("Phase 2: identity (Self check, mock registry)", () => {
     expect(await check(ctx.priya.address)).to.deep.equal({ verified: false, reason: "PROOF_EXPIRED" });
   });
 
+  it("a deregistered agent is refused even though its expiry date is still in the future", async () => {
+    await registry.verify(ctx.priya.address, H);
+    await registry.deregister(ctx.priya.address);
+    expect(await registry.isProofFresh(1)).to.equal(true); // the date alone would let it through
+    expect(await check(ctx.priya.address)).to.deep.equal({ verified: false, reason: "NO_HUMAN_PROOF" });
+  });
+
   it("an agent key that was never registered has agent id 0 and is refused", async () => {
     expect(await check(ctx.agent.address)).to.deep.equal({ verified: false });
   });
