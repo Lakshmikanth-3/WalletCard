@@ -352,4 +352,24 @@ The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decis
 
 **New requirement this exposes: a hosted endpoint.** Judges cannot scan a passport or use our private keys, and they judge from 7 to 11 Dec. The paid endpoint must stay **reachable on the internet through judging**, plus a recorded demo. Decision needed: where the server runs (a cheap host or a tunnel from a machine that stays on). Never share the agent's private key.
 
+## 17. Altana Co-Pilot (2 Dec 2026) and what we verified ourselves on Celo Sepolia
+
+**Verified live (`scripts/altana-cap-test.mjs`, 5 USDT/day cap, card owes 10):**
+- A repay of **10** USDT was **refused** ("spending limit does not cover this in USDT"). The cap **does** count what CardPool pulls via `transferFrom`.
+- A repay of exactly **5** USDT was accepted; a further **1** USDT the same day was refused (cap used up).
+- `deposit()` on the pool, not on the allowlist, was refused ("not allowed to make this call").
+- Caveat: the refusal text may come from the SDK/relay before submission; the docs say the on-chain validator enforces it. Re-show it on mainnet and cite the Keystore explorer (https://explorer.altana.network).
+
+**Facts the Co-Pilot confirmed or that we found in the SDK/docs**
+- **Call permissions can be function-level:** `{ to, signature }` means both must match (AND). We now allow only `CardPool.repay(uint256,uint256)`. The earlier "by contract only" limitation was wrong for `permissions.calls`.
+- **Spend periods:** `"minute" | "hour" | "day" | "week" | "month" | "year"`, **fixed on the UTC clock, not rolling** (a day starts 00:00 UTC, a week on Monday, a month on the 1st). Our instalment dates are not calendar-aligned, so pick a cap that covers one instalment per calendar period.
+- **The cap must also cover the relay fee**, or the bundle is rejected before reaching the chain. Size the cap above the instalment; `feeToken` adds a separate cap for fees. Mainnet fees are paid in USDC or USD₮ from the wallet (check `client.feeCurrencies()`), session registration in CELO. No amounts are published.
+- **Attribution:** `createClient({ chains, appCode: "celo_7650b0ccabb0" })` tags every `execute` with `altana,<code>` (lowercase letters, digits, underscores, up to 32 characters; about 700 gas). Tested by Altana on Celo Sepolia, not mainnet. Check the first mainnet tx with `parseAttribution`. `service/altana-executor.js` has `makeClient`.
+- **ERC-8004 comes automatically:** after a wallet's first admin action the SDK registers it in Celo's registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` in a separate transaction; the result has `agentIdentity.agentId`. Name it with `agentIdentity: { name, description, image, endpoint }`. Read back with `getErc8004Agent`. This is the ERC-8004 id for the form (the Self id is a different registry).
+- **Wallet address:** XP is credited to "the Altana wallet you built with (the address registered on the Keystore)". The relay quote shows the wallet address equals the signing EOA with delegated account code.
+- **Traction:** independent wallets only (outside the team, not funded by us). Each real tester needs their own wallet funded for fees. No minimum is published.
+- **Product reviews:** one per team, 5,000 XP each (up to 10 reviews overall), must be specific, reproducible and **new** (do not repeat the changelog), posted in Altana's Telegram "SDK - Bug Report" channel with a tx hash. Good edge cases we hit: a session cap too small to cover the relay fee; the SDK's ephemeral session key warning when no `sessionSigner` is passed.
+- **Not stated anywhere:** how judges attribute activity to an entry; whether x402 payments carry a tag; mainnet fee amounts.
+- **Our own call, not the Co-Pilot's:** the Self agent key stays separate from the key the agent holds for repayments in a production design. For the hackathon demo we may use one wallet-free key as admin, Self agent and x402 payer; say so honestly in the README.
+
 **Judge-ready package (build the README only when the owner says so):** hosted URL; Self agentId and agent wallet; ERC-8004 id; the x402 settlement hash; the verifier file and line (`service/self-verifier.js`, `service/paid-score.js`); a `curl` that shows the 401/403 refusal; the agent-info API check `https://agent-api.self.xyz/api/agent/info/42220/<agentId>`; required env vars and setup steps; an honest note that one address is verified agent, Altana wallet and payer.
