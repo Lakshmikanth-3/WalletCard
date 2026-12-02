@@ -11,7 +11,7 @@ const AUTH_WINDOW_SEC = 120;
 const openMessage = (wallet, agent) => `WalletCard:open:${wallet.toLowerCase()}:${(agent || "").toLowerCase()}`;
 const actionMessage = (action, id, ts, extra = "") => `WalletCard:${action}:${id}:${ts}${extra ? ":" + extra : ""}`;
 
-function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60 }) {
+function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], notifier = null, botUsername = () => null, clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60 }) {
   const app = express();
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "..", "web")));
@@ -143,6 +143,27 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
     db.rules = { ...(db.rules || {}), [req.params.cardId]: rules };
     store.save(db);
     res.json({ rules });
+  }));
+
+  // Where fraud alerts go (email now; Telegram via a one-time link to the bot).
+  app.put("/cards/:cardId/contacts", route(async (req, res) => {
+    if (!validId(req.params.cardId)) return bad(res, "bad cardId");
+    if (!notifier) return bad(res, "alerts are not configured", 501);
+    const address = String((req.body || {}).email || "");
+    if (await auth(req, res, "contacts", req.params.cardId, ethers.id(address).slice(2, 18))) return;
+    try {
+      notifier.setEmail(Number(req.params.cardId), address);
+    } catch (e) {
+      return bad(res, e.message);
+    }
+    res.json({ email: address });
+  }));
+
+  app.post("/cards/:cardId/telegram-link", route(async (req, res) => {
+    if (!validId(req.params.cardId)) return bad(res, "bad cardId");
+    if (!notifier || !notifier.channels.telegram) return bad(res, "telegram alerts are not configured", 501);
+    if (await auth(req, res, "telegram", req.params.cardId)) return;
+    res.json(notifier.createTelegramLink(Number(req.params.cardId), await botUsername()));
   }));
 
   app.get("/cards/:cardId/alerts", route(async (req, res) => {
