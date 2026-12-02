@@ -17,9 +17,22 @@ describe("Phase 2: identity (Self check, mock registry)", () => {
     expect(await check(ctx.stranger.address)).to.deep.equal({ verified: false });
   });
 
-  it("returns the human id for a verified wallet", async () => {
+  it("returns the human id (the Self nullifier) for a verified wallet", async () => {
     await registry.verify(ctx.priya.address, H);
-    expect(await check(ctx.priya.address)).to.deep.equal({ verified: true, humanId: H });
+    const r = await check(ctx.priya.address);
+    expect(r).to.include({ verified: true, humanId: H });
+    expect(r.agentId).to.equal(1n);
+  });
+
+  it("an expired proof is refused, even though the registry still says 'verified'", async () => {
+    await registry.verify(ctx.priya.address, H);
+    await registry.expire(ctx.priya.address);
+    expect(await registry.isVerifiedAgent(ethers.zeroPadValue(ctx.priya.address, 32))).to.equal(true); // the trap the docs warn about
+    expect(await check(ctx.priya.address)).to.deep.equal({ verified: false, reason: "PROOF_EXPIRED" });
+  });
+
+  it("an agent key that was never registered has agent id 0 and is refused", async () => {
+    expect(await check(ctx.agent.address)).to.deep.equal({ verified: false });
   });
 
   it("two wallets of one human share one card and one debt", async () => {
