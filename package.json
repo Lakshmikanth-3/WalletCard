@@ -1,0 +1,34 @@
+{
+  "name": "walletcard",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test test/phase1-contract/contract.test.js test/phase2-identity/identity.test.js test/phase3-plans/plans.test.js test/phase3-plans/choices.test.js test/phase4-scheduler/scheduler.test.js test/phase6-vault/vault.test.js test/phase7-underwriting/underwriting.test.js test/phase8-security/security.test.js test/phase9-payment-agent/payment-agent.test.js test/phase10-journey/journey.test.js",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network celoSepolia",
+    "deploy:mainnet": "hardhat run scripts/deploy.js --network celo",
+    "service": "node service/index.js",
+    "test:phase1": "hardhat test test/phase1-contract/contract.test.js",
+    "test:phase2": "hardhat test test/phase2-identity/identity.test.js",
+    "test:phase3": "hardhat test test/phase3-plans/plans.test.js test/phase3-plans/choices.test.js",
+    "test:phase4": "hardhat test test/phase4-scheduler/scheduler.test.js",
+    "test:phase6": "hardhat test test/phase6-vault/vault.test.js",
+    "test:phase7": "hardhat test test/phase7-underwriting/underwriting.test.js",
+    "test:phase8": "hardhat test test/phase8-security/security.test.js",
+    "test:phase9": "hardhat test test/phase9-payment-agent/payment-agent.test.js",
+    "test:phase10": "hardhat test test/phase10-journey/journey.test.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.1.4",
+    "@openzeppelin/contracts": "^5.1.0",
+    "chai": "^4.5.0",
+    "dotenv": "^18.0.10",
+    "ethers": "^6.17.0",
+    "hardhat": "^2.22.17",
+    "supertest": "^7.3.2"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
