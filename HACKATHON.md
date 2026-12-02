@@ -202,7 +202,7 @@ No Discord or Telegram for Loops House itself is published on loops.house; the h
 | Attribution tag on every counted tx | Code done; **tag not yet fetched** (needs `loops auth login`) |
 | ERC-8004 registration from the agent wallet | Not done |
 | Self Agent ID (mainnet) with a real check that changes behaviour | Registry check now matches the documented interface (tested against a mock with the same behaviour); **not yet run against the real registry** |
-| Altana wallet, session key, revoke tx | **Works for real on Celo Sepolia** (`scripts/altana-sepolia-demo.mjs`: approve once, session limited to CardPool + spend cap + CELO fee cap, agent repays, off-list calls blocked, revoke stops the agent). Not on mainnet; not yet wired into the running service. |
+| Altana wallet, session key, revoke tx | **Works for real on Celo Sepolia** (`scripts/altana-sepolia-demo.mjs`: approve once, session limited to CardPool + spend cap + CELO fee cap, agent repays, off-list calls blocked, revoke stops the agent). The service-side executor `service/altana-executor.js` (same interface as the payment agent's local model) is built and tested with a fake client (7 tests); not yet started from `service/index.js`; not on mainnet. |
 | x402 payment via Celo facilitator + PayTo registered | **Built** (`service/paid-score.js`, `GET /score?wallet=`, 0.01 USDC, Self check first, then payment): 8 tests with a fake facilitator and a real signing buyer. **Not run live yet**: needs `X402_API_KEY`, test USDC and a Self mock passport. PayTo to be entered in the Loops form. |
 | Named user + real job + independent users | Not started |
 | Revoke shown on mainnet | Not done |
