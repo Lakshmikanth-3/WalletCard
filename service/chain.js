@@ -1,7 +1,7 @@
-const { ethers } = require("ethers");
+﻿const { ethers } = require("ethers");
 const fs = require("fs");
 const path = require("path");
-require("dotenv").config();
+require("dotenv").config({ path: process.env.ENV_FILE || ".env" });
 const { makeWallet } = require("./tagged-wallet");
 
 const NET = process.env.NETWORK || "celoSepolia";

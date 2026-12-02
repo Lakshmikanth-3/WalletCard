@@ -1,6 +1,6 @@
-require("@nomicfoundation/hardhat-ethers");
+﻿require("@nomicfoundation/hardhat-ethers");
 require("@nomicfoundation/hardhat-chai-matchers");
-require("dotenv").config();
+require("dotenv").config({ path: process.env.ENV_FILE || ".env" });
 
 const accounts = process.env.DEPLOYER_KEY ? [process.env.DEPLOYER_KEY] : [];
 
