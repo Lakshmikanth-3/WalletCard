@@ -218,7 +218,8 @@ describe("Phase 11: fraud alerts by Telegram and email", () => {
       await wrongCvv(card);
       await wrongCvv(card);
       expect((await wrongCvv(card)).status).to.equal(403);
-      await new Promise((r) => setTimeout(r, 20));
+      // Delivery is fire-and-forget by design, so wait for it (up to 3s) instead of guessing a delay.
+      for (let i = 0; i < 60 && !(mailer.sent.length && fetchImpl.calls.length); i++) await new Promise((r) => setTimeout(r, 50));
       expect(mailer.sent).to.have.length(1);
       expect(fetchImpl.calls).to.have.length(1);
       expect(mailer.sent[0].text).to.include("FROZEN").and.include("wrong CVV");
