@@ -2,9 +2,10 @@
 // Same interface as the local model in payment-agent.js, so runDue / onIncoming work unchanged:
 //   executor.repay(cardId, amount) -> tx hash     executor.revoke() -> tx hash
 //
-// Design forced by Altana's allowlist (by contract only, no function selector):
+// Design (verified live on Celo Sepolia, scripts/altana-cap-test.mjs):
 //   1. the cardholder's admin signer approves CardPool once for the plan total (a normal call), then
-//   2. the session key is allowed to call ONLY CardPool, with a spend cap and an expiry, and
+//   2. the session key may call ONLY CardPool.repay(uint256,uint256) ({ to, signature } = both must match),
+//      with a spend cap that also counts what CardPool pulls via transferFrom, and an expiry, and
 //   3. relay fees are paid from the session, so it also gets a daily cap on a fee token.
 const { ethers } = require("ethers");
 
@@ -42,7 +43,7 @@ async function grantRepaySession({ client, wallet, adminSigner, sessionSigner, t
   const grant = await client.grantSession({
     wallet,
     signer: adminSigner,
-    permissions: { calls: [{ to: pool }], spend: [{ limit: plan.cap, period: plan.period ?? "day", token }] },
+    permissions: { calls: [{ to: pool, signature: "repay(uint256,uint256)" }], spend: [{ limit: plan.cap, period: plan.period ?? "day", token }] },
     expiry: plan.expiry,
     sessionSigner,
     feeToken,
@@ -51,4 +52,16 @@ async function grantRepaySession({ client, wallet, adminSigner, sessionSigner, t
   return grant.session ?? grant;
 }
 
-module.exports = { createAltanaExecutor, grantRepaySession, loadSdk, NATIVE };
+/**
+ * A client whose every transaction carries our attribution code (celo_..., from `loops project get`).
+ * Codes are lowercase letters, digits and underscores, up to 32 characters; the SDK tags each execute
+ * with "altana,<code>". Check the first mainnet tx with parseAttribution before counting on it.
+ */
+async function makeClient({ network = "testnet", appCode, agentIdentity } = {}) {
+  const sdk = await loadSdk();
+  const chain = network === "mainnet" ? sdk.CELO : sdk.CELO_SEPOLIA;
+  if (appCode && !/^[a-z0-9_]{1,32}$/.test(appCode)) throw new Error("appCode must be lowercase letters, digits and underscores, up to 32 characters");
+  return sdk.createClient({ chains: [chain], appCode, ...(agentIdentity ? { agentIdentity } : {}) });
+}
+
+module.exports = { createAltanaExecutor, grantRepaySession, makeClient, loadSdk, NATIVE };
