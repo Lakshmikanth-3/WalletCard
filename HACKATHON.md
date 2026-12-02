@@ -133,13 +133,30 @@ Never create or update the submission without reviewing the draft first (`projec
 ## 10. Resource links
 
 **Faucets and funds**
-- Hackathon CELO faucet, code `PM2M4C`: https://app.faucetdrops.io
-- Hackathon USD₮ faucet, code `QXO4ND`: https://app.faucetdrops.io
+- **Hackathon CELO faucet (Celo mainnet), code `PM2M4C`, 0.25 CELO per claim:** https://app.faucetdrops.io/faucet/celo-agentic-hackathons-celo-3585
+- **Hackathon USD₮ faucet (Celo mainnet), code `QXO4ND`, 0.10 USD₮ per claim, first come first served:** https://app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654
+  (the third character of `QXO4ND` is the letter **O**, not zero; both open until 7 Dec; verified on the event page on 2 Dec)
+- Google Cloud Web3 "Mainnet Faucet (Beta)", "Protected by Self": gives USA₮, not CELO; **not part of this hackathon**, optional. Could not verify its rules.
 - Celo Sepolia (testnet) faucet: https://faucet.celo.org/celo-sepolia
 - Google Cloud Web3 faucet (Celo Sepolia): https://cloud.google.com/application/web3/faucet/celo/sepolia
 - Buy CELO: https://docs.celo.org/home/exchanges · On-ramps: https://docs.celo.org/home/ramps
 - Pay gas in USDC/USDT (fee abstraction): https://docs.celo.org/developer/fee-abstraction
 - Bridge in (Squid Router): https://v2.app.squidrouter.com/ · Other bridges: https://docs.celo.org/tooling/bridges/bridges
+
+**Community and support (each link read from an official page on 2 Dec 2026)**
+| Channel | Link | Source page |
+|---|---|---|
+| Hackathon Telegram ("Agents Open for Business Hackathon", 579 members) | https://t.me/celoagenthackathons | loops.house event page; the t.me page loads |
+| Office hours | Thursdays 12:00 GMT (= 17:30 IST) | loops.house event page |
+| Self Discord (Agent ID and Agent Vault help) | https://discord.com/invite/selfxyz (event page) · https://discord.gg/WqVHkUHPDK (docs.self.xyz header) | both are official pages; the two invites differ, use either |
+| Altana Telegram group | https://t.me/+8nOYcIdypZliYjVh | loops.house event page |
+| Celo Discord | https://discord.com/invite/celo · developer chat https://chat.celo.org | docs.celo.org |
+| Celo Telegram / builder Telegram | https://t.me/celoplatform · https://t.me/buildwithcelo | docs.celo.org |
+| Celo on X / Celo Devs on X (must follow) | https://x.com/Celo · https://x.com/CeloDevs | event page rules, docs.celo.org |
+| Celo Forum / newsletter | https://forum.celo.org · https://celo-devs.beehiiv.com/subscribe | docs.celo.org |
+| Loops House on X / contact | https://x.com/loopshouse · https://www.loops.house/contact | loops.house |
+
+No Discord or Telegram for Loops House itself is published on loops.house; the hackathon Telegram is the support channel.
 
 **Hackathon**
 - Loops submit page: https://www.loops.house/agents-open-for-business/playground/submit
@@ -161,6 +178,21 @@ Never create or update the submission without reviewing the draft first (`projec
 - Textile FX: https://app.textilecredit.com · docs https://fx-docs.textilecredit.com
 - Ripio ramp format: `https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&amount=10000&address=0x...`
 
+## 10b. Technical facts verified from the docs (2 Dec 2026)
+
+**Self Agent ID** (https://docs.self.xyz/docs/agent-id/smart-contracts/)
+- Verified agent = `hasHumanProof && isProofFresh`. `isVerifiedAgent` stays **true after the proof expires**, so always also check `isProofFresh(agentId)`.
+- `isVerifiedAgent(bytes32 agentKey)`, `getAgentId(bytes32 agentKey) -> uint256` (0 = not registered), `isProofFresh(uint256 agentId)`, `getHumanNullifier(uint256 agentId) -> uint256` (one per human), where `agentKey = bytes32(uint256(uint160(address)))`.
+- SDK `@selfxyz/agent-sdk` (`SelfAgentVerifier.create().network('mainnet').sybilLimit(n).build()`, Express `verifier.auth()`). Registry caps 10 agents per human on mainnet.
+- Mainnet registration needs a real passport or ID card (testnet: mock passports). Aadhaar is listed as a document type, but `requireOFAC()` fails for it; the PRD already says never call it.
+- The pages read contain **no x402 content**; x402 integration is not stated there.
+
+**Altana `grantSession`** (https://docs.altana.network/sdk/grant-session)
+- `client.grantSession({ wallet, signer, permissions, expiry, ... })`; `expiry` is unix seconds.
+- `permissions.calls: [{ to }]` is the allowlist, **by contract address only: no function selector**. `permissions.spend: [{ limit, period, token }]` is the cap (smallest token unit). Omitting `calls` means unrestricted.
+- Relay fees are paid out of the session's spend cap.
+- **Consequence for us:** our local model allows `approve` + `repay` by selector, which Altana cannot express. Plan: the cardholder makes one normal `approve` of the plan total to CardPool from the Altana wallet, then the session allows **only CardPool** with a spend cap. To be confirmed once we run it for real.
+
 ## 11. Check at the end (our project vs this page)
 
 | Requirement | Status |
@@ -169,7 +201,7 @@ Never create or update the submission without reviewing the draft first (`projec
 | Celo mainnet deployment of CardPool | **Not done** (testnet deployed) |
 | Attribution tag on every counted tx | Code done; **tag not yet fetched** (needs `loops auth login`) |
 | ERC-8004 registration from the agent wallet | Not done |
-| Self Agent ID (mainnet) with a real check that changes behaviour | Registry check built against assumed function names; **not verified** |
+| Self Agent ID (mainnet) with a real check that changes behaviour | Registry check now matches the documented interface (tested against a mock with the same behaviour); **not yet run against the real registry** |
 | Altana wallet, session key, revoke tx | Local model only; **not connected** |
 | x402 payment via Celo facilitator + PayTo registered | Not built |
 | Named user + real job + independent users | Not started |
