@@ -12,6 +12,9 @@ async function tick({ pool, store, now, log = () => {}, graceSec = GRACE_SEC, re
   const db = store.load();
   for (const plan of db.plans.filter((p) => p.status === "active" || p.status === "defaulted")) {
     let card = await pool.cards(plan.cardId);
+    // Tracked locally: re-reading right after our own write can return a stale node's value.
+    let onTime = Number(card.onTimeRepayments);
+    let limit = card.limit;
     // Lifetime repayments, so new purchases during a plan do not distort progress.
     const paidSoFar = (await pool.totalRepaid(plan.cardId)) - BigInt(plan.startRepaid);
     for (const inst of plan.instalments) {
@@ -20,9 +23,12 @@ async function tick({ pool, store, now, log = () => {}, graceSec = GRACE_SEC, re
         inst.status = now <= inst.dueAt + graceSec ? "paid_on_time" : "paid_late";
         if (inst.status === "paid_on_time") {
           await (await pool.recordOnTime(plan.cardId)).wait();
-          card = await pool.cards(plan.cardId);
-          const newLimit = rescore ? await rescore(plan.cardId, { onTime: Number(card.onTimeRepayments) }) : U(limitFor(Number(card.onTimeRepayments)));
-          if (newLimit != null && newLimit > card.limit) await (await pool.setLimit(plan.cardId, newLimit)).wait();
+          onTime += 1;
+          const newLimit = rescore ? await rescore(plan.cardId, { onTime }) : U(limitFor(onTime));
+          if (newLimit != null && newLimit > limit) {
+            await (await pool.setLimit(plan.cardId, newLimit)).wait();
+            limit = newLimit;
+          }
         }
         log(`card ${plan.cardId}: instalment ${inst.n} ${inst.status}`);
       } else if (now > inst.dueAt + graceSec) {
