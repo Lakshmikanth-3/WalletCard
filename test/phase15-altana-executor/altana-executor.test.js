@@ -1,6 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { createAltanaExecutor, grantRepaySession, loadSdk, NATIVE } = require("../../service/altana-executor");
+const { createAltanaExecutor, grantRepaySession, makeClient, loadSdk, NATIVE } = require("../../service/altana-executor");
 const { runDue } = require("../../service/payment-agent");
 const { buildPlan } = require("../../service/plan");
 const { memoryStore } = require("../../service/store");
@@ -62,7 +62,7 @@ describe("Phase 15: real Altana executor (interface and wiring)", () => {
     expect(c.usdt.interface.parseTransaction({ data: approve.calls[0].data }).args.map(String)).to.deep.equal([poolAddr, String(U(40))]);
 
     const g = client.calls.grantSession[0];
-    expect(g.permissions.calls).to.deep.equal([{ to: poolAddr }]); // ONLY the pool, nothing else
+    expect(g.permissions.calls).to.deep.equal([{ to: poolAddr, signature: "repay(uint256,uint256)" }]); // ONLY CardPool.repay, nothing else
     expect(g.permissions.spend).to.deep.equal([{ limit: U(10), period: "week", token: tokenAddr }]);
     expect(g.expiry).to.equal(1_900_000_000);
     expect(g.sessionSigner).to.equal(sessionSigner); // the agent holds the key, not a throwaway in memory
@@ -118,6 +118,16 @@ describe("Phase 15: real Altana executor (interface and wiring)", () => {
     const done = await runDue({ pool: c.pool, token: c.usdt, store, executorFor: () => ex, walletFor: () => c.priya.address, now: T + 100, log: (m) => logs.push(m) });
     expect(done).to.have.length(0);
     expect(logs.join(" ")).to.include("not allowed to make this call");
+  });
+
+  it("the client carries our hackathon attribution code, and rejects a malformed one", async () => {
+    const ok = await makeClient({ network: "testnet", appCode: "celo_7650b0ccabb0" });
+    expect(ok.grantSession).to.be.a("function");
+    for (const bad of ["Celo_ABC", "has space", "x".repeat(33)]) {
+      let err;
+      await makeClient({ appCode: bad }).catch((e) => (err = e));
+      expect(err && err.message, bad).to.include("appCode");
+    }
   });
 
   it("the ESM-only Altana SDK loads from this CommonJS service", async () => {
