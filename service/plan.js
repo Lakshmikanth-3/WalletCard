@@ -4,6 +4,16 @@ const MONTH = 30 * 86400;
 
 const ALLOWED = { full: [1], weekly: [2, 4], monthly: [2, 3, 6], date: [1] };
 
+/** The same day and time `n` calendar months later (UTC); a day the month lacks becomes its last day. */
+function addMonths(sec, n) {
+  const d = new Date(sec * 1000);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.getTime() / 1000;
+}
+
 /**
  * Turn the user's choice into due dates (PRD F18).
  * choice: { type: "full"|"weekly"|"monthly"|"date", parts?, date? (unix sec) }
@@ -19,6 +29,9 @@ function dueDatesFor(choice, now, { weekSec = WEEK, monthSec = MONTH, maxDateSec
     if (date > now + maxDateSec) throw new Error("chosen date is too far away");
     return [date];
   }
+  // Altana spend caps reset on the UTC calendar month, so real monthly dues must fall one per calendar
+  // month (30-day steps can put two in one, and the second repayment would be refused).
+  if (type === "monthly" && monthSec === MONTH) return Array.from({ length: parts }, (_, i) => addMonths(now, i + 1));
   const step = type === "weekly" ? weekSec : monthSec;
   return Array.from({ length: parts }, (_, i) => now + step * (i + 1));
 }
