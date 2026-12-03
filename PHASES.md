@@ -19,7 +19,7 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 | 13 | Lagging-RPC fixes | `service/chain-read.js` | yes | Done |
 | 14 | Paid x402 score, Self check first | `service/paid-score.js`, `self-verifier.js` | yes | Done with a fake facilitator; **not live** (needs `X402_API_KEY`, test USDC, a Self mock passport) |
 | 15 | Real Altana executor | `service/altana-executor.js` | yes | Done; the flow is **live** in `scripts/altana-*.mjs` |
-| 16 | Auto-repay agent wired into the server | `service/autopay.js` | yes | Done with a fake SDK; testnet only (`AUTOPAY_DEMO=1`); **not run live** (needs test CELO) |
+| 16 | Auto-repay agent wired into the server | `service/autopay.js` | yes | Done; **live on Sepolia** (`scripts/autopay-live-test.mjs`: grants its own session, repays each instalment, 5.0 to 0.0); testnet only (`AUTOPAY_DEMO=1`) |
 | UI | Black, dotted-background web app with a swinging card | `web/index.html` | script-checked | Done |
 | - | Self registration script | `scripts/self-register.mjs` | - | Written; needs your mock passport |
 | 17 | Mainnet deploy, Altana wallet, Self and x402 on mainnet | `scripts/deploy.js` | - | **Not started** (waiting for "go mainnet") |
@@ -33,7 +33,7 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 - Whole API: fresh wallet, signed card request, checkout with a plan (`scripts/api-sepolia-check.js`).
 
 ## Known gaps
-1. **x402 live run, real Self check, and the live auto-repay loop** are built and tested with fakes but not run against the real services yet.
+1. **x402 live run and the real Self check** are built and tested with fakes but not run against the real services yet.
 2. **Underwriting** reads history over RPC (slow). A real 6-month history needs an explorer API.
 3. **Income watcher:** `onIncoming` ("pays when you get paid") is tested; nothing calls it from chain events.
 4. **Auto-repay holds the admin key** on the server, so it is testnet only. On mainnet the person grants the session.
