@@ -331,6 +331,11 @@ The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decis
 
 **Design decision this forces (one identity for everything):** our card check reads the registry with the *wallet address as the agent key*. That works when the cardholder's wallet **is** the registered agent. So register in **`wallet-free` mode**, export the agent key straight away into `.env`, and use that same key as (a) the Self agent that signs requests, (b) the Altana admin signer (the Altana wallet address is the EOA's own address, verified on Sepolia), and (c) the x402 buyer. Then "a verified agent paying" is literally one address. In `linked` mode the wallet is not the agent key and our check would refuse it. Security note: this puts an admin-capable key in the agent's hands; for a production design the agent would hold only the Altana session key.
 
+### Verified live (3 Dec 2026)
+- **A real x402 payment settled on Celo Sepolia** through the facilitator: 0.01 USDC, tx `0x4eb28b3af08e5f0b16fd28dc5734f96e619678969040b196077935517ada2523` (Self check stubbed in that run).
+- **An Altana-delegated address cannot pay x402 with an ordinary signature:** once the EOA carries delegated account code, USDC checks it as a smart account and the facilitator answers `invalid_exact_evm_payload_signature`. The x402 buyer must be a **plain wallet** (or use Altana's session-signature x402 rail, not built here).
+- **Design change:** the paying, verified agent is its own plain wallet-free Self agent. The card's Altana wallet is separate. If the card holder must also be Self-verified, register a second agent for the same person (allowed; same nullifier), which also demonstrates "two agents, one limit". This replaces the earlier "one key for everything" plan.
+
 **Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
 
 ## 16. Self Co-Pilot round 2 (2 Dec 2026): what we adopt, and where the Co-Pilot was wrong

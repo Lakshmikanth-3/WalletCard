@@ -17,7 +17,7 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 | 11 | Alerts (Telegram and email) | `service/notifier.js` | yes | Code done; not tried with real credentials |
 | 12 | Attribution tag on service transactions | `service/tagged-wallet.js` | yes | Done |
 | 13 | Lagging-RPC fixes | `service/chain-read.js` | yes | Done |
-| 14 | Paid x402 score, Self check first | `service/paid-score.js`, `self-verifier.js` | yes | Done with a fake facilitator; **not live** (needs `X402_API_KEY`, test USDC, a Self mock passport) |
+| 14 | Paid x402 score, Self check first | `service/paid-score.js`, `self-verifier.js` | yes | **Payment leg live on Sepolia** with Celo's facilitator (`scripts/x402-live-test.js`, Self check stubbed); real Self check not live yet (needs the agent registration) |
 | 15 | Real Altana executor | `service/altana-executor.js` | yes | Done; the flow is **live** in `scripts/altana-*.mjs` |
 | 16 | Auto-repay agent wired into the server | `service/autopay.js` | yes | Done; **live on Sepolia** (`scripts/autopay-live-test.mjs`: grants its own session, repays each instalment, 5.0 to 0.0); testnet only (`AUTOPAY_DEMO=1`) |
 | UI | Black, dotted-background web app with a swinging card | `web/index.html` | script-checked | Done |
@@ -33,7 +33,7 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 - Whole API: fresh wallet, signed card request, checkout with a plan (`scripts/api-sepolia-check.js`).
 
 ## Known gaps
-1. **x402 live run and the real Self check** are built and tested with fakes but not run against the real services yet.
+1. **The real Self check** is built and tested with a mock but not run against the real registry yet.
 2. **Underwriting** reads history over RPC (slow). A real 6-month history needs an explorer API.
 3. **Income watcher:** `onIncoming` ("pays when you get paid") is tested; nothing calls it from chain events.
 4. **Auto-repay holds the admin key** on the server, so it is testnet only. On mainnet the person grants the session.
