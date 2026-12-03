@@ -1,0 +1,9 @@
+{
+  "installCommand": "npm install --legacy-peer-deps --include=dev",
+  "buildCommand": "npx hardhat compile",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": { "maxDuration": 60, "includeFiles": "{artifacts/contracts,web}/**" }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}
