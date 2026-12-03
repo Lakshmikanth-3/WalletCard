@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "compile": "hardhat compile",
-    "test": "hardhat test test/phase1-contract/contract.test.js test/phase2-identity/identity.test.js test/phase3-plans/plans.test.js test/phase3-plans/choices.test.js test/phase4-scheduler/scheduler.test.js test/phase6-vault/vault.test.js test/phase7-underwriting/underwriting.test.js test/phase8-security/security.test.js test/phase9-payment-agent/payment-agent.test.js test/phase10-journey/journey.test.js test/phase11-alerts/alerts.test.js test/phase12-attribution/attribution.test.js test/phase13-consistency/consistency.test.js test/phase14-paid-score/paid-score.test.js test/phase15-altana-executor/altana-executor.test.js test/phase16-autopay/autopay.test.js",
+    "test": "hardhat test test/phase1-contract/contract.test.js test/phase2-identity/identity.test.js test/phase3-plans/plans.test.js test/phase3-plans/choices.test.js test/phase4-scheduler/scheduler.test.js test/phase6-vault/vault.test.js test/phase7-underwriting/underwriting.test.js test/phase8-security/security.test.js test/phase9-payment-agent/payment-agent.test.js test/phase10-journey/journey.test.js test/phase11-alerts/alerts.test.js test/phase12-attribution/attribution.test.js test/phase13-consistency/consistency.test.js test/phase14-paid-score/paid-score.test.js test/phase15-altana-executor/altana-executor.test.js test/phase16-autopay/autopay.test.js test/phase17-retry/retry.test.js",
     "deploy:sepolia": "hardhat run scripts/deploy.js --network celoSepolia",
     "deploy:mainnet": "hardhat run scripts/deploy.js --network celo",
     "service": "node service/index.js",
@@ -22,7 +22,8 @@
     "test:phase13": "hardhat test test/phase13-consistency/consistency.test.js",
     "test:phase14": "hardhat test test/phase14-paid-score/paid-score.test.js",
     "test:phase15": "hardhat test test/phase15-altana-executor/altana-executor.test.js",
-    "test:phase16": "hardhat test test/phase16-autopay/autopay.test.js"
+    "test:phase16": "hardhat test test/phase16-autopay/autopay.test.js",
+    "test:phase17": "hardhat test test/phase17-retry/retry.test.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
