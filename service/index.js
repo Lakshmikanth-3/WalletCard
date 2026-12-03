@@ -8,6 +8,7 @@ const { tick } = require("./scheduler");
 const { createNotifier } = require("./notifier");
 const { buildSelfVerifier } = require("./self-verifier");
 const { makeFacilitator } = require("./paid-score");
+const { createAutopay } = require("./autopay");
 const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
@@ -112,7 +113,7 @@ console.log("Paid score endpoint (x402 + Self):", paid ? "ON (" + x402Net + ")" 
 const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, botUsername: async () => botName, merchants, periodOpts, network: NET });
 
 const port = Number(process.env.PORT || 8787);
-app.listen(port, () => {
+app.listen(port, async () => {
   console.log(`WalletCard service on :${port} (${NET})`);
   if (notifier.channels.telegram) {
     // Long-poll the bot so users can link their chat with "/start <code>".
@@ -130,12 +131,38 @@ app.listen(port, () => {
     })();
   }
   if (!pool) return;
-  console.log("Auto-repayment: Altana session executor is NOT wired yet (service/altana.js); the scheduler only scores and freezes.");
+  // Auto-repay through a real Altana session. It holds the cardholder's admin key, so: testnet demo only.
+  let autopay = null;
+  if (env.AUTOPAY_DEMO === "1") {
+    if (NET === "celo") {
+      console.log("AUTOPAY_DEMO is ignored on mainnet: the person must grant the session themselves.");
+    } else if (!env.ALTANA_USER_KEY || !env.ALTANA_SESSION_KEY) {
+      console.log("AUTOPAY_DEMO=1 needs ALTANA_USER_KEY and ALTANA_SESSION_KEY in .env");
+    } else {
+      try {
+        const sdk = await import("@altananetwork/sdk");
+        autopay = createAutopay({
+          sdk, pool, store,
+          token: new ethers.Contract(await pool.token(), ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)"], provider),
+          tokenAbi: ["function approve(address,uint256) returns (bool)"],
+          poolAbi: JSON.parse(pool.interface.formatJson()),
+          adminKey: env.ALTANA_USER_KEY, sessionKey: env.ALTANA_SESSION_KEY, network: "testnet",
+          appCode: env.ATTRIBUTION_CODE || "walletcard", periodOverride: env.AUTOPAY_PERIOD || undefined, log: console.log,
+        });
+        console.log("Auto-repay agent: ON (Altana session, testnet demo)");
+      } catch (e) {
+        console.error("Auto-repay agent failed to start:", e.message);
+      }
+    }
+  } else {
+    console.log("Auto-repay agent: OFF (set AUTOPAY_DEMO=1 on testnet to turn it on)");
+  }
   let running = false; // never overlap ticks
   setInterval(async () => {
     if (running) return;
     running = true;
     try {
+      if (autopay) await autopay.tick(clock());
       await tick({ pool, store, now: clock(), log: console.log, graceSec: Number(process.env.GRACE_SEC || 86400), rescore });
     } catch (e) {
       console.error("scheduler:", e.shortMessage || e.message);
