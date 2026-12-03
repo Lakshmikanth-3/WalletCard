@@ -20,6 +20,7 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 | 14 | Paid x402 score, Self check first | `service/paid-score.js`, `self-verifier.js` | yes | **Live on Sepolia end to end**: real SelfAgentVerifier refuses unsigned and unregistered agents (401), verified agent 111 pays 0.01 USDC via Celo's facilitator and gets the score |
 | 15 | Real Altana executor | `service/altana-executor.js` | yes | Done; the flow is **live** in `scripts/altana-*.mjs` |
 | 16 | Auto-repay agent wired into the server | `service/autopay.js` | yes | Done; **live on Sepolia** (`scripts/autopay-live-test.mjs`: grants its own session, repays each instalment, 5.0 to 0.0); testnet only (`AUTOPAY_DEMO=1`) |
+| 17b | Pays when you get paid (income watcher wired into the server) | `service/income-watcher.js` | yes | Done; **live on Sepolia** (`scripts/income-live.mjs`: income arrives, an instalment is repaid a week early) |
 | UI | Black, dotted-background web app with a swinging card | `web/index.html` | script-checked | Done |
 | - | Self registration script | `scripts/self-register.mjs` | - | **Done**: agent 111 registered on Sepolia with a mock passport |
 | 17 | Mainnet deploy, Altana wallet, Self and x402 on mainnet | `scripts/deploy.js` | - | **Not started** (waiting for "go mainnet") |
@@ -32,10 +33,12 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 - Altana cap: a 10 USDT repay is refused under a 5 USDT cap; exactly 5 passes (`scripts/altana-cap-test.mjs`).
 - Whole API: fresh wallet, signed card request, checkout with a plan (`scripts/api-sepolia-check.js`).
 
+- Two agents, one person: agents 111 and 112 share a human id, one card, one limit and one debt; `sybilLimit(1)` refuses the second, `sybilLimit(3)` accepts it (`scripts/two-agents-live.js`).
+
 ## Known gaps
 1. **Mainnet Self registration** needs a real document (Aadhaar PDF, passport or ID card).
 2. **Underwriting** reads history over RPC (slow). A real 6-month history needs an explorer API.
-3. **Income watcher:** `onIncoming` ("pays when you get paid") is tested; nothing calls it from chain events.
+3. **Income watcher** runs only with the testnet auto-repay agent (`AUTOPAY_DEMO=1`).
 4. **Auto-repay holds the admin key** on the server, so it is testnet only. On mainnet the person grants the session.
 5. **Hosting:** the endpoint must stay online 7 to 11 Dec for judges; not decided.
 6. **Alerts** need a Telegram token and SMTP login.

@@ -341,7 +341,9 @@ The Co-Pilot only sees the Self scope, so parts of its answer are generic. Decis
 - `scripts/x402-live-test.js` (real SelfAgentVerifier): unsigned agent 401; signed but unregistered 401 "Agent not verified on-chain"; verified agent gets 402, pays 0.01 USDC, gets 200 + score. Settlement tx `0x4b4793c63e66592967131920aa52d4bf4787f46a0500f7781b766ccb50f7829f`.
 - `scripts/self-card-live.js` (real registry + deployed CardPool): unregistered wallet 403; verified agent issued card 5 (tx `0x09ba1fe9dfbb3ab1a1d0cf15f26dd644c79493b5f94f2894e7294c55eb9b3e19`).
 - Answers one open question: the verifier accepts a signed GET **with a query string** on a direct connection (behind a proxy is still untested).
-- Still needed for the track: the same on **mainnet** with a real document, a second agent of the same person (shared limit), ERC-8004 field, X post.
+- **Two agents, one person (3 Dec):** agents **111** and **112** (same mock passport) have the **same human id**. A verifier with `sybilLimit(1)` refuses the second ("Human has 2 agents (max 1)"), `sybilLimit(3)` accepts it. Both get **card 5**, no second card number, one shared debt (5 USDT) and limit (20). Purchase tx `0x6ccb553cc36adf40cfcfe27dadc8fe536bbefdeabe0d4d2746d9e04599a5bc14`.
+- **Pays when you get paid (3 Dec):** 30 mock USDT arrived in the Altana wallet and the agent repaid 2.5 USDT a week before it was due, through a real Altana session.
+- Still needed for the track: the same on **mainnet** with a real document, ERC-8004 field, X post.
 
 **Our endpoint design (Self track):** `GET /score/:wallet` priced at 0.01 USDC. Order: **Self verification first** (unverified agents get 403 before any payment is asked), **then** the x402 payment, then the score. One verified person -> one score per paid call.
 
