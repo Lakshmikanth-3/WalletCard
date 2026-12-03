@@ -17,8 +17,15 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
   const app = express();
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "..", "web")));
-  // Paid, Self-gated score (x402). Mounted only when a verifier, facilitator and payTo are configured.
-  if (paid) mountPaidScore({ app, ...paid, underwrite, store, clock, poolAvailable: async () => Number(fmt(await pool.idle())) });
+  // What a merchant's agent learns about a card. null = this wallet has no card.
+  async function cardStatus(wallet) {
+    const id = await pool.cardOfWallet(wallet);
+    if (id === 0n) return null;
+    const v = await cardView(id);
+    return { cardId: v.cardId, active: !v.frozen, limit: v.limit, onTimeRepayments: v.onTimeRepayments };
+  }
+  // Paid, Self-gated score and card status (x402). Mounted only when a verifier, facilitator and payTo are configured.
+  if (paid) mountPaidScore({ app, ...paid, underwrite, store, clock, cardStatus, poolAvailable: async () => Number(fmt(await pool.idle())) });
   const co = createCheckout({ pool, store, vault, clock, notify, planOpts: periodOpts, merchants });
 
   // Tiny per-IP limiter for checkout (R: brute-forcing card details).
@@ -201,13 +208,13 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
     res.json(await co.checkout(req.body || {}));
   }));
 
-  // Free status check (PRD §9.7: paid x402 + SelfAgentVerifier version is not built yet).
+  // Card status (PRD §9.7). With x402 configured the paid, Self-gated handler above answers instead;
+  // this free one only serves local development without payment keys.
   app.get("/card/:wallet/status", route(async (req, res) => {
     if (!ethers.isAddress(req.params.wallet)) return bad(res, "bad wallet");
-    const id = await pool.cardOfWallet(req.params.wallet);
-    if (id === 0n) return bad(res, "no card", 404);
-    const v = await cardView(id);
-    res.json({ cardId: v.cardId, active: !v.frozen, limit: v.limit, onTimeRepayments: v.onTimeRepayments });
+    const status = await cardStatus(req.params.wallet);
+    if (!status) return bad(res, "no card", 404);
+    res.json(status);
   }));
 
   app.get("/config", async (_req, res) => {
