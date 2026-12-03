@@ -9,6 +9,7 @@ const { createNotifier } = require("./notifier");
 const { buildSelfVerifier } = require("./self-verifier");
 const { makeFacilitator } = require("./paid-score");
 const { createAutopay } = require("./autopay");
+const { createIncomeWatcher } = require("./income-watcher");
 const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
@@ -158,11 +159,16 @@ app.listen(port, async () => {
     console.log("Auto-repay agent: OFF (set AUTOPAY_DEMO=1 on testnet to turn it on)");
   }
   let running = false; // never overlap ticks
+  let watcher = null;
   setInterval(async () => {
     if (running) return;
     running = true;
     try {
-      if (autopay) await autopay.tick(clock());
+      if (autopay) {
+        watcher = watcher || createIncomeWatcher({ provider, tokenAddress: await pool.token(), pool, store, onIncome: (id, amount) => autopay.onIncome(id, amount), log: console.log });
+        await watcher.poll(); // pays when you get paid
+        await autopay.tick(clock());
+      }
       await tick({ pool, store, now: clock(), log: console.log, graceSec: Number(process.env.GRACE_SEC || 86400), rescore });
     } catch (e) {
       console.error("scheduler:", e.shortMessage || e.message);

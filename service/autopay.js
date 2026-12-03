@@ -8,7 +8,7 @@
 // holds the session key.
 const { ethers } = require("ethers");
 const { grantRepaySession, createAltanaExecutor } = require("./altana-executor");
-const { runDue } = require("./payment-agent");
+const { runDue, onIncoming } = require("./payment-agent");
 
 // Altana periods sit on the UTC calendar (a week starts Monday), so match the period to the plan.
 function periodFor(plan, override) {
@@ -80,6 +80,12 @@ function createAutopay({ sdk, pool, token, store, adminKey, sessionKey, poolAbi,
     async tick(now = clock()) {
       await ensureSessions();
       return runDue({ pool, token, store, executorFor: (id) => executors.get(id), walletFor: () => wallet.address, now, log });
+    },
+    /** Money arrived in the wallet: repay the next instalment early, inside the session's cap. */
+    async onIncome(cardId, amount) {
+      await ensureSessions();
+      const executor = executors.get(cardId);
+      return executor ? onIncoming({ pool, store, executor, cardId, amount, log }) : null;
     },
     async revoke(cardId) {
       const ex = executors.get(cardId);
