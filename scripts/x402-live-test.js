@@ -44,7 +44,7 @@ const cfg = X402.testnet;
   }
 
   const usdc = new ethers.Contract(cfg.asset, ["function balanceOf(address) view returns (uint256)"], new ethers.JsonRpcProvider("https://forno.celo-sepolia.celo-testnet.org", 11142220, { staticNetwork: true }));
-  const buyerKey = process.env.X402_BUYER_KEY || process.env.ALTANA_USER_KEY;
+  const buyerKey = real ? process.env.SELF_AGENT_KEY : process.env.X402_BUYER_KEY || process.env.ALTANA_USER_KEY; // real: the verified agent pays
   const buyer = privateKeyToAccount(buyerKey);
   // Balance reads are informational: the public RPC can time out while the facilitator works.
   const balance = () => Promise.race([usdc.balanceOf(buyer.address).then((v) => ethers.formatUnits(v, 6)), new Promise((r) => setTimeout(() => r("unavailable (RPC slow)"), 8000))]).catch(() => "unavailable (RPC error)");
@@ -52,6 +52,12 @@ const cfg = X402.testnet;
 
   const a = await fetch(url);
   console.log("1. unverified agent       ->", a.status, a.status === 402 ? "(WRONG: it was asked to pay)" : "(refused, not asked to pay)");
+  if (real) {
+    const { SelfAgent } = require("@selfxyz/agent-sdk");
+    const impostor = new SelfAgent({ privateKey: ethers.Wallet.createRandom().privateKey, network: "testnet" });
+    const u = await fetch(url, { headers: await impostor.signRequest("GET", url) });
+    console.log("1b. signed but unregistered ->", u.status, (await u.text()).slice(0, 140));
+  }
   const b = await selfFetch(url);
   console.log("2. verified, no payment   ->", b.status, b.status === 402 ? "(payment requested)" : (await b.text()).slice(0, 200));
 
