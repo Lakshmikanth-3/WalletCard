@@ -1,53 +1,44 @@
-# WalletCard v4: phases, tests and a worked example
+# WalletCard: phases and status (3 Dec 2026)
 
-Run from `C:\HACK\celo` (capital `C:`): `npm test`, or `npm run test:phaseN` for one phase.
-**122 tests passing** on a local chain. Nothing is deployed and nothing has run against the real Self or Altana.
+Run from `C:\HACK\celo` (capital `C:`): `npm test` (154 tests), or `npm run test:phaseN` for one phase.
+Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (testnet). **Nothing is on mainnet.**
 
-## Phases
-
-| # | Phase | PRD | Files | Tests |
+| # | Phase | Files | Tests | Status |
 |---|---|---|---|---|
-| 1 | Card pool contract (+ `payFor` checkout, `reissue`) | F31-F34 | `contracts/CardPool.sol` | 8 |
-| 2 | Identity: one verified person = one card | F2-F4 | `service/self.js` | 5 |
-| 3 | Plans (full / weekly / monthly / date) and session policy | F18-F19, F24 | `service/plan.js`, `altana.js` | 19 |
-| 4 | Scheduler: on time / late / missed, freeze, limit growth | F12, F22 | `service/scheduler.js` | 6 |
-| 5 | (folded into 10: the API changed with the v4 checkout) | | | |
-| 6 | Card vault: number, CVV, expiry, encryption, lockout, re-issue | F5-F7 | `service/vault.js` | 8 |
-| 7 | Underwriting agent: score and limit from wallet history | F8-F12 | `service/underwriting.js` | 10 |
-| 8 | Security agent: rules, block, freeze | F25-F26, F28 | `service/security.js` | 13 |
-| 9 | Payment agent: session executor, auto-repay, pay-when-paid | F20-F22 | `service/payment-agent.js` | 11 |
-| 10 | Checkout + API: the full journeys (W1-W8) | F14, F16-F17, F27, F30 | `service/checkout.js`, `app.js` | 21 |
-| 11 | Fraud alerts: Telegram + email, per-card contacts, one-time Telegram link | F27 | `service/notifier.js` | 15 |
-| 12 | Attribution tag on every mainnet transaction | hackathon rule | `service/tagged-wallet.js` | 6 |
-| 13 | Live integrations: Self, Altana, x402 | F1, F15, F35-F36 | | not started |
-| 14 | Deploy and pilot | | `scripts/deploy.js` | not started |
+| 1 | Card pool contract | `contracts/CardPool.sol` | yes | Done. **Live** on Sepolia |
+| 2 | Identity (Self check, human nullifier, expiry, revocation) | `service/self.js` | yes | Done against a mock with the real interface |
+| 3 | Plans, session policy model | `service/plan.js`, `altana.js` | yes | Done |
+| 4 | Scheduler (on time, late, missed, freeze, limits) | `service/scheduler.js` | yes | Done |
+| 6 | Card vault | `service/vault.js` | yes | Done |
+| 7 | Underwriting | `service/underwriting.js` | yes | Done (reads history over RPC; demo score on testnet) |
+| 8 | Security agent | `service/security.js` | yes | Done |
+| 9 | Payment agent (local session model) | `service/payment-agent.js` | yes | Done |
+| 10 | Checkout and API | `service/checkout.js`, `app.js` | yes | Done. **Live** over HTTP on Sepolia |
+| 11 | Alerts (Telegram and email) | `service/notifier.js` | yes | Code done; not tried with real credentials |
+| 12 | Attribution tag on service transactions | `service/tagged-wallet.js` | yes | Done |
+| 13 | Lagging-RPC fixes | `service/chain-read.js` | yes | Done |
+| 14 | Paid x402 score, Self check first | `service/paid-score.js`, `self-verifier.js` | yes | Done with a fake facilitator; **not live** (needs `X402_API_KEY`, test USDC, a Self mock passport) |
+| 15 | Real Altana executor | `service/altana-executor.js` | yes | Done; the flow is **live** in `scripts/altana-*.mjs` |
+| 16 | Auto-repay agent wired into the server | `service/autopay.js` | yes | Done with a fake SDK; testnet only (`AUTOPAY_DEMO=1`); **not run live** (needs test CELO) |
+| UI | Black, dotted-background web app with a swinging card | `web/index.html` | script-checked | Done |
+| - | Self registration script | `scripts/self-register.mjs` | - | Written; needs your mock passport |
+| 17 | Mainnet deploy, Altana wallet, Self and x402 on mainnet | `scripts/deploy.js` | - | **Not started** (waiting for "go mainnet") |
+| 18 | Real testers, backer, named user | - | - | **Not started** (people) |
+| 19 | Demo video, X post, Loops submission | - | - | **Not started** |
 
-## Worked example: Arun, freelance developer
-
-| Step | What happens | Owed | Limit |
-|---|---|---|---|
-| Connect | Wallet shows 300 USDT income for 6 months, 150 spent a month, ~200 balance | 0 | |
-| Card | Self check passes. Score **740**. Card `9...` + CVV + expiry issued once | 0 | **50** |
-| Buy | 40 USDT dev tool at a registered merchant, "4 weekly". Merchant is paid at once | 40 | 50 |
-| Week 1-4 | Agent repays 10 each Monday inside the session cap | 30, 20, 10, 0 | 50 |
-| Done | Re-scored with 4 on-time repayments | 0 | **90** |
-
-Fraud night (Meera's card): the first 15 USDT purchase at an unknown store passes. A second is refused because a plan is already open (409). The third attempt inside 5 minutes is **blocked, the card is frozen and an alert is raised**. She answers "No", gets a new number, and the stolen one stops working.
-
-## Differences from the PRD text (decided while building)
-
-1. **Fraud demo:** PRD says "3 purchases blocked" in §4 and "more than 3 attempts" in §9.5. Built: the **3rd** attempt in 5 minutes is blocked; the first two are decided on their own merits.
-2. **Arun's 40 USDT first purchase:** the "new merchant over half the limit" rule would block it. Built: **registered WalletCard merchants** (`MERCHANTS`) count as known.
-3. **One open plan at a time** per card. A second purchase gets 409 until the plan ends. (Repayment progress is tracked per plan.)
-4. **Limit after 4 on-time repayments is 90, not 80:** it follows the formula (tier 100, capped at 30% of income = 90).
+## Live on Celo Sepolia (proven, not just tested)
+- Card pool: card opened, merchant paid, repayment, service-only guard (`scripts/smoke-testnet.js`).
+- Altana: approve once, a session limited to `CardPool.repay`, repay, off-list calls refused, revoke stops the agent (`scripts/altana-sepolia-demo.mjs`).
+- Altana cap: a 10 USDT repay is refused under a 5 USDT cap; exactly 5 passes (`scripts/altana-cap-test.mjs`).
+- Whole API: fresh wallet, signed card request, checkout with a plan (`scripts/api-sepolia-check.js`).
 
 ## Known gaps
+1. **x402 live run, real Self check, and the live auto-repay loop** are built and tested with fakes but not run against the real services yet.
+2. **Underwriting** reads history over RPC (slow). A real 6-month history needs an explorer API.
+3. **Income watcher:** `onIncoming` ("pays when you get paid") is tested; nothing calls it from chain events.
+4. **Auto-repay holds the admin key** on the server, so it is testnet only. On mainnet the person grants the session.
+5. **Hosting:** the endpoint must stay online 7 to 11 Dec for judges; not decided.
+6. **Alerts** need a Telegram token and SMTP login.
+7. **Organisers' answers** still open: tag on x402 payments, and whether Self's registry satisfies the ERC-8004 field.
 
-1. **Altana is not connected.** `payment-agent.js` runs against a local model of the session policy (cap, allowlist, expiry, revoke). The service logs that auto-repayment is off. Needs `grantSession` docs.
-2. **Self registry functions are assumed** (`isVerifiedAgent`, `getHumanId`), not confirmed.
-3. **Underwriting reads history over RPC**, bounded by `LOOKBACK_BLOCKS`. A real 6-month history needs an explorer/indexer API.
-4. **x402 is not built:** the paid card-status check and agent purchases through the Celo facilitator (F15, F35-F36).
-5. **Alert channels need your credentials** (Telegram bot token, SMTP login). Without them the service logs the alert and sends nothing.
-6. **Pay-when-paid has no income watcher.** `onIncoming` is tested; nothing calls it from chain events yet.
-7. **If the scheduler is down,** an on-time payment can be marked late when it is next seen.
-8. **Single server holds the vault key** (`VAULT_KEY`). Fine for a pilot, not for production.
+See `HACKATHON.md` for the rules, links, verified facts and the checklist against the track requirements.
