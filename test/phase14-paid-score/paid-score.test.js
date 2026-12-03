@@ -11,6 +11,7 @@ const SELLER = ethers.Wallet.createRandom().address;
 const BUYER_KEY = ethers.Wallet.createRandom().privateKey;
 const buyer = privateKeyToAccount(BUYER_KEY);
 const CFG = X402.testnet;
+const NO_CARD = ethers.Wallet.createRandom().address;
 
 // Stands in for SelfAgentVerifier.auth(): no agent header = not a verified human-backed agent.
 const fakeVerifier = {
@@ -58,6 +59,7 @@ describe("Phase 14: paid, Self-gated score endpoint (x402)", () => {
       store,
       poolAvailable: () => 100,
       clock: () => 1_800_000_000,
+      cardStatus: async (w) => (w === NO_CARD ? null : { cardId: 1, active: true, limit: "50.0", onTimeRepayments: 2 }),
       underwrite: async (a) => {
         underwriteCalls.push(a);
         return { score: 740, limit: 50, topFactors: [{ factor: "income", text: "Income in 6 of 6 months" }] };
@@ -144,6 +146,43 @@ describe("Phase 14: paid, Self-gated score endpoint (x402)", () => {
     const r = await payingFetch()(url(), { headers: agentHeaders });
     expect(r.status).to.not.equal(200);
     expect(JSON.stringify(await r.text().catch(() => ""))).to.not.include("740");
+  });
+
+  describe("card status", () => {
+    const status = (w = WALLET) => `${base}/card/${w}/status`;
+
+    it("refuses an unverified agent without asking for money", async () => {
+      await boot();
+      const r = await fetch(status());
+      expect(r.status).to.equal(401);
+      expect(r.headers.get("payment-required")).to.equal(null);
+    });
+
+    it("answers a verified agent only after it pays, and logs the call", async () => {
+      await boot();
+      expect((await fetch(status(), { headers: agentHeaders })).status).to.equal(402);
+      const r = await payingFetch()(status(), { headers: agentHeaders });
+      expect(r.status).to.equal(200);
+      expect(await r.json()).to.deep.equal({ cardId: 1, active: true, limit: "50.0", onTimeRepayments: 2, agentId: "7" });
+      expect(facilitator.calls.settle).to.have.length(1);
+      expect(store.load().disputeLog[0]).to.include({ kind: "status", agentId: "7", wallet: WALLET.toLowerCase() });
+    });
+
+    it("never charges for a bad wallet or a wallet without a card", async () => {
+      await boot();
+      expect((await payingFetch()(status("nope"), { headers: agentHeaders })).status).to.equal(400);
+      expect((await payingFetch()(status(NO_CARD), { headers: agentHeaders })).status).to.equal(404);
+      expect(facilitator.calls.settle).to.have.length(0);
+    });
+
+    it("cannot be had for free by changing the spelling of the address", async () => {
+      await boot();
+      const variants = [`${base}/CARD/${WALLET}/STATUS`, status() + "/", `${base}/card/${WALLET}/st%61tus`, `${base}/SCORE?wallet=${WALLET}`, `${base}/score/?wallet=${WALLET}`];
+      for (const u of variants) {
+        expect((await fetch(u, { headers: agentHeaders })).status, u).to.not.equal(200);
+        expect((await fetch(u)).status, u).to.not.equal(200);
+      }
+    });
   });
 
   it("configuration mistakes fail loudly", () => {
