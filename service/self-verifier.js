@@ -1,6 +1,10 @@
 // SelfAgentVerifier for our HTTP routes. This is the line judges are asked to link:
 // the verifier decides who is served before any payment or card is touched.
-const { SelfAgentVerifier } = require("@selfxyz/agent-sdk");
+// Prefer the pre-packaged copy made by scripts/bundle-self.js (needed on Vercel).
+const fs = require("fs");
+const path = require("path");
+const vendored = path.join(__dirname, "vendor", "self-agent-sdk.cjs");
+const { SelfAgentVerifier } = fs.existsSync(vendored) ? require(vendored) : require("@selfxyz/agent-sdk");
 
 /**
  * network: "testnet" (Celo Sepolia, mock passports) or "mainnet".
