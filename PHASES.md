@@ -35,6 +35,9 @@ Local tests run on an in-process chain. "Live" means proven on Celo Sepolia (tes
 
 - Two agents, one person: agents 111 and 112 share a human id, one card, one limit and one debt; `sybilLimit(1)` refuses the second, `sybilLimit(3)` accepts it (`scripts/two-agents-live.js`).
 
+## Public testnet site
+- **https://walletcard-xi.vercel.app** (Vercel + Upstash Redis). Verified on the public address: unsigned and unregistered agents 401, verified agent 111 gets 402, pays 0.01 USDC and gets the score. Telegram webhook set. The scheduler needs an outside timer calling POST /internal/tick with the bearer secret.
+
 ## Known gaps
 1. **Mainnet Self registration** needs a real document (Aadhaar PDF, passport or ID card).
 2. **Underwriting** reads history over RPC (slow). A real 6-month history needs an explorer API.
