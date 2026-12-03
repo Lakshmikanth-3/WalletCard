@@ -1,6 +1,7 @@
 // The paid, Self-gated credit-score endpoint (Self Agent ID track + x402 requirement).
 //
 //   GET /score?wallet=0x...     price: 0.01 USDC through Celo's x402 facilitator
+//   GET /card/:wallet/status    price: 0.01 USDC, same layers (merchants' agents check a card)
 //
 // Order of the layers (this order is the product):
 //   1. wallet parameter is validated          -> a bad request never costs the agent money
@@ -48,7 +49,7 @@ const humanHash = (nullifier) => ethers.keccak256(ethers.toBeHex(BigInt(nullifie
  * @param facilitator an x402 FacilitatorClient (makeFacilitator(), or a fake in tests)
  * @param underwrite ({ wallets, poolAvailable }) -> { score, limit, topFactors }
  */
-function mountPaidScore({ app, verifier, facilitator, network = "testnet", payTo, amount = "10000", underwrite, store, poolAvailable = () => 0, clock = () => Math.floor(Date.now() / 1000) }) {
+function mountPaidScore({ app, cardStatus = null, statusAmount = "10000", verifier, facilitator, network = "testnet", payTo, amount = "10000", underwrite, store, poolAvailable = () => 0, clock = () => Math.floor(Date.now() / 1000) }) {
   if (!ethers.isAddress(payTo || "")) throw new Error("payTo must be the seller wallet address");
   const cfg = X402[network];
   if (!cfg) throw new Error("network must be testnet or mainnet");
@@ -56,20 +57,35 @@ function mountPaidScore({ app, verifier, facilitator, network = "testnet", payTo
   const resourceServer = new x402ResourceServer(facilitator).register("eip155:*", new ExactEvmScheme());
 
   // An explicit asset object, never a "$0.01" string: on Celo that silently resolves to USDC.
-  const routes = {
-    "GET /score": {
-      accepts: [{ scheme: "exact", network: cfg.network, payTo, price: { amount, asset: cfg.asset, extra: { name: cfg.name, version: cfg.version } } }],
-      description: "WalletCard credit score and limit for a wallet",
-    },
-  };
+  const priced = (value, description) => ({
+    accepts: [{ scheme: "exact", network: cfg.network, payTo, price: { amount: value, asset: cfg.asset, extra: { name: cfg.name, version: cfg.version } } }],
+    description,
+  });
+  const routes = { "GET /score": priced(amount, "WalletCard credit score and limit for a wallet") };
+  if (cardStatus) routes["GET /card/:wallet/status"] = priced(statusAmount, "Is this wallet's WalletCard active, and what is its limit");
+  const guarded = cardStatus ? ["/score", "/card/:wallet/status"] : ["/score"];
 
   // 1. validate before anything is charged
   app.use("/score", (req, res, next) => {
     if (!ethers.isAddress(String(req.query.wallet || ""))) return res.status(400).json({ error: "wallet must be an address" });
     next();
   });
+  if (cardStatus) {
+    // A wallet with no card is answered here, so the agent is not charged for nothing.
+    app.use("/card/:wallet/status", async (req, res, next) => {
+      if (!ethers.isAddress(req.params.wallet)) return res.status(400).json({ error: "bad wallet" });
+      try {
+        req.card = await cardStatus(req.params.wallet);
+      } catch (e) {
+        return res.status(500).json({ error: e.shortMessage || e.message });
+      }
+      if (!req.card) return res.status(404).json({ error: "no card" });
+      res.locals.card = req.card;
+      next();
+    });
+  }
   // 2. Self Agent ID first: unverified agents are turned away before a payment is requested
-  app.use("/score", verifier.auth());
+  for (const path of guarded) app.use(path, verifier.auth());
   // 3. then x402 (routes FIRST, then the server)
   app.use(paymentMiddleware(routes, resourceServer));
 
@@ -91,6 +107,24 @@ function mountPaidScore({ app, verifier, facilitator, network = "testnet", payTo
       res.status(500).json({ error: e.shortMessage || e.message });
     }
   });
+
+  if (cardStatus) {
+    app.get("/card/:wallet/status", (req, res) => {
+      try {
+        const agent = req.agent || {};
+        const card = res.locals.card;
+        if (store) {
+          const db = store.load();
+          db.disputeLog = db.disputeLog || [];
+          db.disputeLog.push({ kind: "status", at: clock(), agentId: String(agent.agentId ?? ""), humanHash: humanHash(agent.nullifier), wallet: req.params.wallet.toLowerCase() });
+          store.save(db);
+        }
+        res.json({ ...card, agentId: String(agent.agentId ?? "") });
+      } catch (e) {
+        res.status(500).json({ error: e.shortMessage || e.message });
+      }
+    });
+  }
 
   return { routes, config: cfg };
 }
