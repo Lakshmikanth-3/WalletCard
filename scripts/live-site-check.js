@@ -33,4 +33,13 @@ const show = async (label, r) => console.log(label, r.status, (await r.text()).s
   await show("4. verified agent pays      ->", c);
   const receipt = c.headers.get("payment-response");
   if (receipt) console.log("   settlement: https://celo-sepolia.blockscout.com/tx/" + JSON.parse(Buffer.from(receipt, "base64").toString()).transaction);
+
+  const status = `${base}/card/${new ethers.Wallet(process.env.SELF_AGENT_KEY).address}/status`;
+  await show("5. card status, unsigned    ->", await fetch(status));
+  const d = await mine(status);
+  console.log("6. verified, no payment     ->", d.status, d.status === 402 ? "(payment requested)" : (await d.text()).slice(0, 170));
+  const e = await wrapFetchWithPayment(mine, client)(status);
+  await show("7. verified agent pays      ->", e);
+  const second = e.headers.get("payment-response");
+  if (second) console.log("   settlement: https://celo-sepolia.blockscout.com/tx/" + JSON.parse(Buffer.from(second, "base64").toString()).transaction);
 })().catch((e) => console.log("FAILED:", String(e.message).slice(0, 300)));
