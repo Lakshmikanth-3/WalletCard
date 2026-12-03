@@ -1,0 +1,36 @@
+# Always-on hosting (Render blueprint). TESTNET (Celo Sepolia). Secrets are typed into the dashboard,
+# never committed. A persistent disk keeps cards and plans across restarts (needs a paid instance).
+services:
+  - type: web
+    name: walletcard
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev --legacy-peer-deps && npm run build
+    startCommand: npm start
+    healthCheckPath: /config
+    disk:
+      name: walletcard-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: DATA_DIR, value: /var/data }
+      - { key: NETWORK, value: celoSepolia }
+      - { key: SELF_MODE, value: registry }
+      - { key: SELF_REGISTRY, value: "0x043DaCac8b0771DD5b444bCC88f2f8BBDBEdd379" } # Self, Celo Sepolia
+      - { key: SELF_SYBIL_LIMIT, value: "3" }
+      - { key: UNDERWRITE_DEMO, value: "1" } # labelled demo score, testnet only
+      - { key: CARDPOOL_ADDRESS, value: "0x01bA6FB04F9834bE1CB658DE5Aeea164221560C7" }
+      - { key: TOKEN_ADDRESS, value: "0xCfBdc797d196705d7fA42045c4fEcbDd3dD3b2Eb" }
+      - { key: SELLER_PAY_TO, value: "0x5D11C300B3AB6B70AE5c6c1E1f74A8B82c01bbd4" }
+      - { key: SERVICE_KEY, sync: false }
+      - { key: VAULT_KEY, sync: false }
+      - { key: X402_API_KEY, sync: false }
+      - { key: TELEGRAM_BOT_TOKEN, sync: false }
+      - { key: ALERT_TELEGRAM_CHAT_ID, sync: false }
+      - { key: ALERT_EMAIL, sync: false }
+      - { key: SMTP_HOST, sync: false }
+      - { key: SMTP_USER, sync: false }
+      - { key: SMTP_PASS, sync: false }
+      - { key: SMTP_FROM, sync: false }
+      - { key: APP_URL, sync: false }
