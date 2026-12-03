@@ -8,3 +8,5 @@ celo.md
 !.env.example
 .agents/
 .claude/
+.vercel
+.env*

@@ -1,0 +1,13 @@
+# never upload secrets, the private PRD, recordings or local data
+.env
+.env.*
+celo.md
+*.mp4
+data
+node_modules
+artifacts
+cache
+.git
+.claude
+.agents
+test
