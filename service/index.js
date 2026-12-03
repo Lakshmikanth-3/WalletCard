@@ -14,6 +14,10 @@ const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
 if (mode === "dev" && NET === "celo") throw new Error("SELF_MODE=dev is not allowed on mainnet");
+// Hosts such as Render set RENDER=true; PUBLIC=1 does the same anywhere else.
+const isPublic = process.env.PUBLIC === "1" || process.env.RENDER === "true";
+if (isPublic && mode === "dev") throw new Error("SELF_MODE=dev accepts any wallet: not allowed on a public server");
+if (isPublic && process.env.AUTOPAY_DEMO === "1") throw new Error("AUTOPAY_DEMO holds a cardholder admin key: not allowed on a public server");
 const keyHex = process.env.VAULT_KEY || "";
 if (!/^[0-9a-fA-F]{64}$/.test(keyHex)) throw new Error("VAULT_KEY must be 64 hex chars (32 bytes). Generate: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"");
 
