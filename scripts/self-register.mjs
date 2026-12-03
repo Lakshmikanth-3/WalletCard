@@ -10,8 +10,13 @@
 import "dotenv/config";
 import fs from "node:fs";
 import readline from "node:readline/promises";
+import dns from "node:dns";
+import { execFile } from "node:child_process";
+import { createRequire } from "node:module";
 import { requestRegistration } from "@selfxyz/agent-sdk";
 
+dns.setDefaultResultOrder("ipv4first"); // some networks drop the IPv6 route
+const { retryNetwork } = createRequire(import.meta.url)("../service/retry");
 const mainnet = process.argv.includes("--mainnet");
 const network = mainnet ? "mainnet" : "testnet";
 const KEY_VAR = mainnet ? "SELF_AGENT_KEY_MAINNET" : "SELF_AGENT_KEY";
@@ -40,14 +45,17 @@ console.log(`\nNetwork: ${network}`);
 console.log("1) Open this link on a computer to show the QR code, or open the deep link on your phone:");
 console.log("   scanUrl :", session.scanUrl);
 console.log("   deepLink:", session.deepLink);
+if (process.platform === "win32") execFile("rundll32", ["url.dll,FileProtocolHandler", session.scanUrl], () => {}); // opens the QR page
 console.log(mainnet ? "2) Scan with the Self app using your real passport or e-Aadhaar PDF." : "2) Scan with the Self app using the MOCK passport (Settings > Manage ID documents > Generate Mock Document).");
 console.log("Waiting for the scan and the on-chain step (usually a few minutes; the session lasts 30 minutes)...\n");
 
-const { agentId, agentAddress } = await session.waitForCompletion();
+const deadline = Date.now() + 29 * 60 * 1000; // the session lasts 30 minutes
+const onRetry = () => console.log("   (connection dropped, still waiting...)");
+const { agentId, agentAddress } = await retryNetwork(() => session.waitForCompletion(), { deadline, onRetry });
 console.log("Registered. agentId:", String(agentId), " agent address:", agentAddress);
 
 // The key is exportable for only 30 minutes: write it to .env BEFORE doing anything else.
-const key = await session.exportKey();
+const key = await retryNetwork(() => session.exportKey(), { deadline, onRetry });
 fs.appendFileSync(".env", `\n# Self Agent ID (${network}); the agent's own key owns the NFT. Keep only working funds on it.\n${KEY_VAR}=${key}\n${ID_VAR}=${String(agentId)}\n`);
 console.log(`Saved ${KEY_VAR} and ${ID_VAR} to .env (git-ignored). Do not share the key.`);
 console.log(`Check: https://agent-api.self.xyz/api/agent/info/${mainnet ? 42220 : 11142220}/${agentId}`);
