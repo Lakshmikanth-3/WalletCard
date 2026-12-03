@@ -19,8 +19,10 @@ dns.setDefaultResultOrder("ipv4first"); // some networks drop the IPv6 route
 const { retryNetwork } = createRequire(import.meta.url)("../service/retry");
 const mainnet = process.argv.includes("--mainnet");
 const network = mainnet ? "mainnet" : "testnet";
-const KEY_VAR = mainnet ? "SELF_AGENT_KEY_MAINNET" : "SELF_AGENT_KEY";
-const ID_VAR = mainnet ? "SELF_AGENT_ID_MAINNET" : "SELF_AGENT_ID";
+const second = process.argv.includes("--second"); // a second agent of the SAME person: one limit shared
+const suffix = (mainnet ? "_MAINNET" : "") + (second ? "_2" : "");
+const KEY_VAR = "SELF_AGENT_KEY" + suffix;
+const ID_VAR = "SELF_AGENT_ID" + suffix;
 
 if (process.env[KEY_VAR]) {
   console.log(`${KEY_VAR} is already set in .env. Agents are soulbound: refusing to register another one.`);
