@@ -4,7 +4,7 @@ const path = require("path");
 
 const empty = () => ({ purchases: [], plans: [] });
 
-function fileStore(file = path.join(__dirname, "..", "data", "db.json")) {
+function fileStore(file = path.join(process.env.DATA_DIR || path.join(__dirname, "..", "data"), "db.json")) {
   return {
     load() {
       if (!fs.existsSync(file)) return empty();
