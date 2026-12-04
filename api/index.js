@@ -1,6 +1,6 @@
 // Vercel entry point. TESTNET (Celo Sepolia) only.
 const nodemailer = require("nodemailer");
-const { ethers, provider, pool, NET } = require("../service/chain");
+const { ethers, provider, pool, loanDesk, NET } = require("../service/chain");
 const { createApp } = require("../service/app");
 const { createServerlessApp } = require("../service/serverless");
 const { createRemoteStore } = require("../service/remote-store");
@@ -11,6 +11,7 @@ const { makeFacilitator } = require("../service/paid-score");
 const { createNotifier } = require("../service/notifier");
 const { scoreWallet } = require("../service/underwriting");
 const { tick } = require("../service/scheduler");
+const { makeLoans } = require("../service/loan-setup");
 
 const env = process.env;
 const clock = () => Math.floor(Date.now() / 1000);
@@ -43,19 +44,26 @@ const x402 = env.X402_API_KEY && env.SELLER_PAY_TO
   ? { verifier: buildSelfVerifier({ network: "testnet", sybilLimit: Number(env.SELF_SYBIL_LIMIT ?? 3) }), facilitator: makeFacilitator({ network: "testnet", apiKey: env.X402_API_KEY.trim() }), network: "testnet", payTo: env.SELLER_PAY_TO }
   : null;
 
+const checkSelf = makeSelfChecker({ registry: env.SELF_REGISTRY || "0x043DaCac8b0771DD5b444bCC88f2f8BBDBEdd379", runner: provider });
 let botName = null;
 module.exports = createServerlessApp({
   remote,
   notifier,
   cronSecret: env.CRON_SECRET,
   webhookSecret: env.TELEGRAM_WEBHOOK_SECRET,
-  runTick: (s) => tick({ pool, store: s, now: clock(), graceSec: Number(env.GRACE_SEC || 86400), log: console.log }),
+  runTick: async (s) => {
+    await tick({ pool, store: s, now: clock(), graceSec: Number(env.GRACE_SEC || 86400), log: console.log });
+    const loans = makeLoans({ desk: loanDesk, store: s, checkSelf, notifier, env, clock });
+    if (loans) await loans.tick();
+  },
   build: ({ notify }) =>
     createApp({
       pool,
       store,
       vault: createVault({ key: Buffer.from(env.VAULT_KEY, "hex"), store, clock }),
-      checkSelf: makeSelfChecker({ registry: env.SELF_REGISTRY || "0x043DaCac8b0771DD5b444bCC88f2f8BBDBEdd379", runner: provider }),
+      checkSelf,
+      loanDesk,
+      loans: makeLoans({ desk: loanDesk, store, checkSelf, notifier, env, clock }),
       underwrite,
       notify,
       notifier,

@@ -1,4 +1,4 @@
-const { ethers, provider, pool, NET } = require("./chain");
+const { ethers, provider, pool, loanDesk, NET } = require("./chain");
 const { createApp } = require("./app");
 const { fileStore } = require("./store");
 const { makeSelfChecker } = require("./self");
@@ -10,6 +10,7 @@ const { buildSelfVerifier } = require("./self-verifier");
 const { makeFacilitator } = require("./paid-score");
 const { createAutopay } = require("./autopay");
 const { createIncomeWatcher } = require("./income-watcher");
+const { makeLoans } = require("./loan-setup");
 const nodemailer = require("nodemailer");
 
 const mode = process.env.SELF_MODE || "registry";
@@ -115,7 +116,9 @@ const paid = env.X402_API_KEY && env.SELLER_PAY_TO
   : null;
 console.log("Paid score endpoint (x402 + Self):", paid ? "ON (" + x402Net + ")" : "OFF (set X402_API_KEY and SELLER_PAY_TO)");
 
-const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, botUsername: async () => botName, merchants, periodOpts, network: NET });
+const loans = makeLoans({ desk: loanDesk, store, checkSelf, notifier });
+console.log("Business loans:", loans ? "ON" : "OFF (set LOANDESK_ADDRESS)");
+const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, loans, loanDesk, botUsername: async () => botName, merchants, periodOpts, network: NET });
 
 const port = Number(process.env.PORT || 8787);
 app.listen(port, async () => {
@@ -173,6 +176,7 @@ app.listen(port, async () => {
         await watcher.poll(); // pays when you get paid
         await autopay.tick(clock());
       }
+      if (loans) await loans.tick();
       await tick({ pool, store, now: clock(), log: console.log, graceSec: Number(process.env.GRACE_SEC || 86400), rescore });
     } catch (e) {
       console.error("scheduler:", e.shortMessage || e.message);

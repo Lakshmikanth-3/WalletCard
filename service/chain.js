@@ -20,7 +20,9 @@ function abi(name) {
 
 const pool = process.env.CARDPOOL_ADDRESS ? new ethers.Contract(process.env.CARDPOOL_ADDRESS, abi("CardPool"), service || provider) : null;
 
+const loanDesk = process.env.LOANDESK_ADDRESS ? new ethers.Contract(process.env.LOANDESK_ADDRESS, abi("LoanDesk"), service || provider) : null;
+
 const U = (n) => ethers.parseUnits(String(n), 6);
 const fmt = (v) => ethers.formatUnits(v, 6);
 
-module.exports = { ethers, provider, service, pool, U, fmt, NET };
+module.exports = { ethers, provider, service, pool, loanDesk, U, fmt, NET };
