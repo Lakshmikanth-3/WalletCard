@@ -107,6 +107,9 @@
   .panel h3{margin:0 0 4px;font:600 18px var(--sans);letter-spacing:-.02em}
   .panel .hint{margin:0 0 16px;color:var(--dim);font-size:14px}
   label{display:block;font:400 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#8c8c8c;margin:12px 0 6px}
+  textarea{width:100%;background:#050505;border:1px solid var(--line2);border-radius:10px;color:#fff;font:400 14px var(--mono);padding:12px 14px;min-height:84px;resize:vertical}
+  textarea:focus{outline:2px solid #fff;outline-offset:1px}
+  .app{border:1px solid var(--line2);border-radius:10px;padding:12px 14px;margin-top:10px;font:400 13px var(--mono);color:#cfcfcf;white-space:pre-wrap;word-break:break-word}
   input,select{width:100%;background:#050505;border:1px solid var(--line2);border-radius:10px;color:#fff;font:400 15px var(--mono);padding:12px 14px;height:46px;min-width:0}
   input:focus,select:focus{outline:2px solid #fff;outline-offset:1px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -277,6 +280,52 @@
     </div>
 
     <div class="panel rv">
+      <h3>4. Business loan: apply</h3>
+      <p class="hint">For a business that needs more than a card limit. A lender reviews your plan and documents, may ask to meet, then writes the rules. Needs a Self-verified wallet.</p>
+      <label for="bName">Business name</label><input id="bName" maxlength="80" autocomplete="off" placeholder="Meera Tailors">
+      <label for="bPurpose">What the money is for</label><textarea id="bPurpose" maxlength="2000" placeholder="Fabric and a sewing machine for 3 new orders"></textarea>
+      <div class="two">
+        <div><label for="bAmount">Amount wanted (USDT)</label><input id="bAmount" value="60" inputmode="decimal"></div>
+        <div><label for="bEmail">Email for updates</label><input id="bEmail" type="email" autocomplete="off" placeholder="you@example.com"></div>
+      </div>
+      <label for="bDocName">Document name</label><input id="bDocName" maxlength="80" value="Shop lease">
+      <label for="bDocText">Document text (proof: lease, store, sales, orders)</label><textarea id="bDocText" maxlength="8000" placeholder="Paste the text of your proof"></textarea>
+      <div class="actions"><button class="btn white" onclick="applyLoan()">Send to lenders</button><button class="btn line" onclick="myLoans()">My applications</button></div>
+      <label for="lnId">Loan number (once funded)</label><input id="lnId" inputmode="numeric" placeholder="1">
+      <div class="two">
+        <div><label for="lnTo">Pay recipient</label><input id="lnTo" autocomplete="off" placeholder="0x... (must be approved)"></div>
+        <div><label for="lnAmt">Amount (USDT)</label><input id="lnAmt" value="5" inputmode="decimal"></div>
+      </div>
+      <div class="actions"><button class="btn white" onclick="spendLoan()">Pay from loan</button><button class="btn line" onclick="viewLoan()">Loan status</button></div>
+      <div id="myApps"></div>
+    </div>
+
+    <div class="panel rv">
+      <h3>5. Lender desk</h3>
+      <p class="hint">Only a wallet with the lender role (checked on-chain) can use this. The lender reviews, writes the rules, and alone can release a locked loan.</p>
+      <div class="actions" style="margin-top:0"><button class="btn line" onclick="lenderList()">Load applications</button></div>
+      <div id="lApps"></div>
+      <label for="dId">Application number</label><input id="dId" inputmode="numeric" placeholder="1">
+      <label for="dAct">Decision</label>
+      <select id="dAct"><option value="meeting">Ask for a meeting</option><option value="approve">Approve with rules</option><option value="reject">Reject</option></select>
+      <label for="dWhen">Meeting time (for a meeting)</label><input id="dWhen" type="datetime-local">
+      <label for="dNote">Note to the applicant</label><input id="dNote" maxlength="500" autocomplete="off">
+      <div class="two">
+        <div><label for="tAmt">Amount (USDT)</label><input id="tAmt" value="30" inputmode="decimal"></div>
+        <div><label for="tCap">Cap per payment</label><input id="tCap" value="12" inputmode="decimal"></div>
+      </div>
+      <div class="two">
+        <div><label for="tN">Instalments</label><input id="tN" value="3" inputmode="numeric"></div>
+        <div><label for="tDays">Days between</label><input id="tDays" value="7" inputmode="numeric"></div>
+      </div>
+      <label for="tTo">Approved recipients (comma separated)</label><input id="tTo" autocomplete="off" placeholder="0x..., 0x...">
+      <div class="actions"><button class="btn white" onclick="decide()">Send decision</button></div>
+      <p class="note">After you approve, fund the loan from your lender wallet: <code>node scripts/fund-loan.js &lt;application number&gt;</code>. It moves the money into escrow on-chain and activates the loan.</p>
+      <label for="kId">Loan number</label><input id="kId" inputmode="numeric" placeholder="1">
+      <div class="actions"><button class="btn line" onclick="lenderLock()">Lock loan</button><button class="btn white" onclick="lenderRelease()">Release loan</button></div>
+    </div>
+
+    <div class="panel rv">
       <h3>Output</h3>
       <p class="hint">The last response from the service.</p>
       <pre id="out">-</pre>
@@ -332,6 +381,93 @@ async function connect() {
     toast("Connected. Make sure the network is Celo Sepolia (11142220)");
     status(true);
   } catch (e) { toast(e.message || "Wallet request was cancelled", true); }
+}
+
+/* ---------- business loans ---------- */
+const sha256 = async (s) => "0x" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const stamp = () => Math.floor(Date.now() / 1000);
+const q = (o) => Object.entries(o).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+async function sig(kind, action, id, extra = "") {
+  const ts = stamp();
+  return { ts, signature: await sign(`WalletCard:${kind}:${action}:${id}:${ts}${extra ? ":" + extra : ""}`) };
+}
+async function applyLoan() {
+  if (needWallet()) return;
+  try {
+    const text = val("bDocText"), name = val("bDocName");
+    const documents = text ? [{ name, text }] : [];
+    const clean = { businessName: val("bName"), purpose: val("bPurpose"), amount: Number(val("bAmount")), documents: documents.map((d) => ({ sha256: null })) };
+    for (let i = 0; i < documents.length; i++) clean.documents[i].sha256 = await sha256(documents[i].text);
+    const hash = (await sha256(JSON.stringify({ businessName: clean.businessName, purpose: clean.purpose, amount: String(clean.amount), documents: clean.documents.map((d) => d.sha256) }))).slice(0, 18);
+    const ts = stamp();
+    const signature = await sign(`WalletCard:apply:${account.toLowerCase()}:${ts}:${hash}`);
+    const r = await call("POST", "/loans/applications", { wallet: account, businessName: clean.businessName, purpose: clean.purpose, amount: clean.amount, documents, email: val("bEmail") || undefined, ts, signature });
+    result(r, "Application sent. A lender will review it");
+  } catch (e) { toast(e.message || "Signing was cancelled", true); }
+}
+const showApps = (id, apps, lender) => {
+  $(id).innerHTML = "";
+  for (const a of apps || []) {
+    const d = document.createElement("div"); d.className = "app";
+    d.textContent = `#${a.id} ${a.businessName}: ${a.amount} USDT - ${a.status.toUpperCase()}${a.loanId ? " (loan " + a.loanId + ")" : ""}\n${a.purpose}` +
+      (a.meetingAt ? "\nMeeting: " + new Date(a.meetingAt * 1000).toLocaleString() : "") +
+      (a.terms ? `\nRules: ${a.terms.principal} USDT, max ${a.terms.perPaymentCap} per payment, ${a.terms.instalments} x ${a.terms.intervalDays} days, to ${a.terms.recipients.join(", ")}` : "") +
+      (lender && a.documents.length ? "\nDocuments: " + a.documents.map((x) => x.name + " - " + (x.text || "").slice(0, 120)).join(" | ") : "");
+    $(id).appendChild(d);
+  }
+};
+async function myLoans() {
+  if (needWallet()) return;
+  try {
+    const s = await sig("loan", "mine", account.toLowerCase());
+    const r = await call("GET", "/loans/applications/mine?" + q({ wallet: account, ...s }));
+    showApps("myApps", r.applications, false); result(r);
+  } catch (e) { toast(e.message, true); }
+}
+async function viewLoan() {
+  if (needWallet()) return;
+  try { const id = val("lnId"); result(await call("GET", `/loans/${id}?` + q(await sig("loan", "view", id)))); } catch (e) { toast(e.message, true); }
+}
+async function spendLoan() {
+  if (needWallet()) return;
+  try {
+    const id = val("lnId"), to = val("lnTo"), amount = val("lnAmt");
+    const r = await call("POST", `/loans/${id}/spend`, { to, amount, ...(await sig("loan", "spend", id, `${to.toLowerCase()}:${amount}`)) });
+    result(r, r.tx ? "Paid from the loan" : "");
+    if (r.locked) toast("Blocked, and the loan is now LOCKED until the lender releases it", true);
+  } catch (e) { toast(e.message, true); }
+}
+async function lenderList() {
+  if (needWallet()) return;
+  try {
+    const r = await call("GET", "/lender/applications?" + q(await sig("lender", "list", 0)));
+    showApps("lApps", r.applications, true); result(r);
+  } catch (e) { toast(e.message, true); }
+}
+async function decide() {
+  if (needWallet()) return;
+  try {
+    const id = val("dId"), decision = val("dAct");
+    const body = { decision, note: val("dNote") };
+    if (decision === "meeting") body.meetingAt = Math.floor(new Date(val("dWhen")).getTime() / 1000);
+    if (decision === "approve") body.terms = { principal: Number(val("tAmt")), perPaymentCap: Number(val("tCap")), instalments: Number(val("tN")), intervalDays: Number(val("tDays")), recipients: val("tTo").split(",").map((x) => x.trim()).filter(Boolean) };
+    result(await call("POST", `/lender/applications/${id}/review`, { ...body, ...(await sig("lender", "review", id, decision)) }), "Decision sent");
+  } catch (e) { toast(e.message, true); }
+}
+async function lenderLock() {
+  if (needWallet()) return;
+  try { const id = val("kId"); result(await call("POST", `/lender/loans/${id}/lock`, await sig("lender", "lock", id)), "Loan locked"); } catch (e) { toast(e.message, true); }
+}
+async function lenderRelease() {
+  if (needWallet()) return;
+  try {
+    const id = val("kId");
+    const s = await sig("loan", "view", id);
+    const v = await call("GET", `/loans/${id}?` + q(s)); // the lender is a party to the loan, so it may read it
+    if (!v.releaseHash) return result(v, v.error || "This loan is not locked");
+    const signature = await ethereum.request({ method: "personal_sign", params: [v.releaseHash, account] });
+    result(await call("POST", `/lender/loans/${id}/release`, { signature }), "Released. Only your signature can do this");
+  } catch (e) { toast(e.message, true); }
 }
 
 /* ---------- card face ---------- */

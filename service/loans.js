@@ -30,7 +30,7 @@ const lenderMessage = (action, id, ts, extra = "") => `WalletCard:lender:${actio
 const loanMessage = (action, id, ts, extra = "") => `WalletCard:loan:${action}:${id}:${ts}${extra ? ":" + extra : ""}`;
 
 function payloadHashOf({ businessName, purpose, amount, documents }) {
-  return ethers.id(JSON.stringify({ businessName, purpose, amount: String(amount), documents: documents.map((d) => d.sha256) })).slice(0, 18);
+  return sha(JSON.stringify({ businessName, purpose, amount: String(amount), documents: documents.map((d) => d.sha256) })).slice(0, 18);
 }
 
 /** Pure security rules for a spend attempt on a loan. Returns { decision, lock, reasons }. */
