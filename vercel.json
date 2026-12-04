@@ -1,6 +1,6 @@
 {
   "installCommand": "npm install --legacy-peer-deps --include=dev",
-  "buildCommand": "npx hardhat compile && node scripts/bundle-self.js",
+  "buildCommand": "npx hardhat compile && node scripts/bundle-self.js && node scripts/bundle-altana-browser.js",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": { "maxDuration": 60, "includeFiles": "{artifacts/contracts,web,service/vendor}/**" }
