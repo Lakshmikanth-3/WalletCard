@@ -68,6 +68,16 @@ function createNotifier({ store, clock = () => Math.floor(Date.now() / 1000), te
     });
   }
 
+  /** Plain message to given addresses/chats (lender or borrower notices). Never throws. */
+  async function send({ emails = [], chats = [], subject, text }) {
+    const jobs = [];
+    if (telegram) for (const id of [...new Set(chats.filter(Boolean).map(String))]) jobs.push(() => sendTelegram(id, text));
+    if (email) for (const to of [...new Set(emails.filter(Boolean))]) jobs.push(() => sendEmail(to, subject, text));
+    const settled = await Promise.allSettled(jobs.map((j) => j()));
+    settled.forEach((s) => s.status === "rejected" && log("notice failed: " + (s.reason && s.reason.message)));
+    return settled.map((s) => s.status === "fulfilled");
+  }
+
   function setEmail(cardId, address) {
     if (!EMAIL_RE.test(address || "") || address.length > 254) throw new Error("bad email");
     const db = load();
@@ -119,7 +129,7 @@ function createNotifier({ store, clock = () => Math.floor(Date.now() / 1000), te
     return j.ok ? j.result.username : null;
   }
 
-  return { notify, setEmail, createTelegramLink, handleUpdates, poll, botUsername, describe: (a) => describe(a, appUrl), channels: { telegram: !!telegram, email: !!email } };
+  return { notify, send, setEmail, createTelegramLink, handleUpdates, poll, botUsername, describe: (a) => describe(a, appUrl), channels: { telegram: !!telegram, email: !!email } };
 }
 
 module.exports = { createNotifier, EMAIL_RE };
