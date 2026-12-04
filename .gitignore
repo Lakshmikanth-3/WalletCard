@@ -11,3 +11,4 @@ celo.md
 .claude/
 .vercel
 .env*
+web/vendor

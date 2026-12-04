@@ -3,7 +3,7 @@ const path = require("path");
 require("esbuild")
   .build({
     stdin: {
-      contents: `export { createClient, CELO_SEPOLIA, CELO, createPasskeyWallet, recoverFromPasskey, serializeSession, deserializeSession, signerFromPrivateKey } from "@altananetwork/sdk";`,
+      contents: `export { createClient, CELO_SEPOLIA, CELO, serializeSession, deserializeSession, signerFromPrivateKey } from "@altananetwork/sdk";`,
       resolveDir: path.join(__dirname, ".."),
     },
     bundle: true,

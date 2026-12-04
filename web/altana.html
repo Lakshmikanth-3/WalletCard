@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repayment session - WalletCard</title>
+<style>
+  :root{--bg:#000;--panel:#0b0b0b;--line:#222;--text:#fff;--dim:#9a9a9a}
+  @media (prefers-color-scheme: light){:root{--bg:#fff;--panel:#f5f5f5;--line:#ddd;--text:#000;--dim:#555}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+  p{color:var(--dim)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+  label{display:block;font:12px monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:12px 0 6px}
+  input,select{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 12px;font:15px monospace}
+  .row{display:flex;gap:12px}.row>div{flex:1;min-width:0}
+  button{height:44px;border-radius:10px;border:1px solid var(--text);background:var(--text);color:var(--bg);font:600 15px system-ui;padding:0 18px;cursor:pointer;margin:12px 8px 0 0}
+  button.line{background:transparent;color:var(--text)}
+  button:disabled{opacity:.5;cursor:wait}
+  pre{white-space:pre-wrap;word-break:break-word;font:13px monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:60px}
+  a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <h1>Repayment session</h1>
+  <p>You hold the wallet with a passkey (your device's fingerprint or screen lock). You give the repayment agent a limited session: it can call only <code>CardPool.repay</code>, up to a cap, until an expiry. You can revoke it any time. No key is ever typed or sent anywhere. Testnet only (Celo Sepolia).</p>
+
+  <div class="panel">
+    <b>1. Your wallet</b>
+    <p>Create a passkey wallet, or open the one you made before. Then send it a little test CELO (for fees) and the test USDT it will repay with.</p>
+    <button id="create">Create passkey wallet</button><button class="line" id="recover">Use my existing passkey</button>
+    <pre id="wallet">No wallet yet.</pre>
+  </div>
+
+  <div class="panel">
+    <b>2. Give the agent a limited session</b>
+    <div class="row">
+      <div><label for="cap">Cap per period (USDT)</label><input id="cap" value="5" inputmode="decimal"></div>
+      <div><label for="period">Period</label><select id="period"><option>day</option><option>week</option><option>month</option></select></div>
+      <div><label for="days">Valid for (days)</label><input id="days" value="3" inputmode="numeric"></div>
+    </div>
+    <button id="grant" disabled>Approve and grant</button><button class="line" id="download" disabled>Save the agent's session file</button>
+    <pre id="grantOut">-</pre>
+  </div>
+
+  <div class="panel">
+    <b>3. Stop the agent</b>
+    <p>One transaction. The agent can never use this session again.</p>
+    <button id="revoke" disabled>Revoke the session</button>
+    <pre id="revokeOut">-</pre>
+  </div>
+</main>
+
+<script type="module">
+import { createClient, CELO_SEPOLIA, serializeSession, signerFromPrivateKey } from "/vendor/altana-browser.js";
+
+const $ = (id) => document.getElementById(id);
+const link = (h) => "https://celo-sepolia.blockscout.com/tx/" + h;
+const word = (n) => BigInt(n).toString(16).padStart(64, "0");
+const units = (n) => BigInt(Math.round(Number(n) * 1e6));
+const show = (id, text) => { $(id).textContent = text; };
+const NATIVE = "0x0000000000000000000000000000000000000000";
+let client, wallet, cfg, session, agentKey, limits;
+
+async function boot() {
+  cfg = await (await fetch("/config")).json();
+  client = createClient({ chains: [CELO_SEPOLIA], appCode: "walletcard" });
+}
+const ready = boot().catch((e) => show("wallet", "Could not start: " + e.message));
+const opened = (w) => {
+  wallet = w;
+  show("wallet", "Wallet address: " + w.address + "\nSend it test CELO and test USDT, then continue.");
+  $("grant").disabled = false;
+};
+const busy = (ids, on) => ids.forEach((i) => ($(i).disabled = on));
+
+$("create").onclick = async () => {
+  busy(["create", "recover"], true);
+  try { await ready; opened(await client.createPasskeyWallet({ name: "WalletCard" })); }
+  catch (e) { show("wallet", "Cancelled or failed: " + (e.message || e)); }
+  finally { busy(["create", "recover"], false); }
+};
+$("recover").onclick = async () => {
+  busy(["create", "recover"], true);
+  try { await ready; opened(await client.recoverFromPasskey({})); }
+  catch (e) { show("wallet", "Could not open that passkey: " + (e.message || e)); }
+  finally { busy(["create", "recover"], false); }
+};
+
+$("grant").onclick = async () => {
+  busy(["grant"], true);
+  try {
+    const cap = units($("cap").value), period = $("period").value;
+    const expiry = Math.floor(Date.now() / 1000) + Number($("days").value) * 86400;
+    agentKey = "0x" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    show("grantOut", "Step 1 of 2: allow the card pool to take the repayment. Confirm with your passkey...");
+    await client.execute({ wallet, signer: wallet.signer, calls: [{ to: cfg.token, data: "0x095ea7b3" + cfg.cardPool.toLowerCase().replace("0x", "").padStart(64, "0") + word(cap) }] });
+    show("grantOut", "Step 2 of 2: grant the limited session. Confirm with your passkey...");
+    const grant = await client.grantSession({
+      wallet, signer: wallet.signer,
+      permissions: { calls: [{ to: cfg.cardPool, signature: "repay(uint256,uint256)" }], spend: [{ limit: cap, period, token: cfg.token }] },
+      expiry, sessionSigner: signerFromPrivateKey(agentKey), feeToken: NATIVE,
+    });
+    session = grant.session ?? grant;
+    limits = { wallet: wallet.address, allowedCall: "CardPool.repay(uint256,uint256) at " + cfg.cardPool, spendCap: $("cap").value + " USDT per " + period, expiry: new Date(expiry * 1000).toISOString(), grantTx: grant.transactionHash || null };
+    show("grantOut", "Session granted. These are the limits:\n" + JSON.stringify(limits, null, 2) + (limits.grantTx ? "\n" + link(limits.grantTx) : ""));
+    busy(["download", "revoke"], false);
+  } catch (e) { show("grantOut", "Failed: " + (e.message || e).toString().slice(0, 400)); }
+  finally { busy(["grant"], false); }
+};
+
+$("download").onclick = () => {
+  const data = JSON.stringify({ agentKey, serialized: serializeSession(session), limits }, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  a.download = "walletcard-agent-session.json";
+  a.click();
+};
+
+$("revoke").onclick = async () => {
+  busy(["revoke"], true);
+  try {
+    show("revokeOut", "Confirm with your passkey...");
+    const r = await client.revokeSession({ wallet, signer: wallet.signer, session });
+    show("revokeOut", "Status: " + r.status + (r.transactionHash ? "\n" + link(r.transactionHash) : ""));
+  } catch (e) { show("revokeOut", "Failed: " + (e.message || e).toString().slice(0, 400)); }
+  finally { busy(["revoke"], false); }
+};
+</script>
+</body>
+</html>
