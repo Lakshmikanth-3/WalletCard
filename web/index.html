@@ -320,7 +320,8 @@
       </div>
       <label for="tTo">Approved recipients (comma separated)</label><input id="tTo" autocomplete="off" placeholder="0x..., 0x...">
       <div class="actions"><button class="btn white" onclick="decide()">Send decision</button></div>
-      <p class="note">After you approve, fund the loan from your lender wallet: <code>node scripts/fund-loan.js &lt;application number&gt;</code>. It moves the money into escrow on-chain and activates the loan.</p>
+      <p class="note">After you approve, fund the loan from your lender wallet. Your wallet asks you to confirm each step; the money goes into escrow and the loan is activated. (On testnet it first mints the test USDT it needs.)</p>
+      <div class="actions"><button class="btn white" id="fundBtn" onclick="fundLoan()">Fund the approved loan</button></div>
       <label for="kId">Loan number</label><input id="kId" inputmode="numeric" placeholder="1">
       <div class="actions"><button class="btn line" onclick="lenderLock()">Lock loan</button><button class="btn white" onclick="lenderRelease()">Release loan</button></div>
     </div>
@@ -453,6 +454,47 @@ async function decide() {
     if (decision === "approve") body.terms = { principal: Number(val("tAmt")), perPaymentCap: Number(val("tCap")), instalments: Number(val("tN")), intervalDays: Number(val("tDays")), recipients: val("tTo").split(",").map((x) => x.trim()).filter(Boolean) };
     result(await call("POST", `/lender/applications/${id}/review`, { ...body, ...(await sig("lender", "review", id, decision)) }), "Decision sent");
   } catch (e) { toast(e.message, true); }
+}
+/* Funding: three wallet transactions (mint test USDT, approve, createLoan), then the service checks the loan. */
+const word = (n) => BigInt(n).toString(16).padStart(64, "0");
+const addrWord = (a) => a.toLowerCase().replace("0x", "").padStart(64, "0");
+const units = (n) => BigInt(Math.round(Number(n) * 1e6));
+async function sendTx(to, data) {
+  const hash = await ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, to, data }] });
+  for (let i = 0; i < 60; i++) {
+    const rc = await ethereum.request({ method: "eth_getTransactionReceipt", params: [hash] });
+    if (rc) { if (rc.status !== "0x1") throw new Error("transaction failed"); return rc; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("transaction is taking too long");
+}
+async function fundLoan() {
+  if (needWallet()) return;
+  const btn = $("fundBtn"); btn.disabled = true;
+  try {
+    const id = val("dId");
+    if (!id) return toast("Type the application number first", true);
+    const list = await call("GET", "/lender/applications?" + q(await sig("lender", "list", 0)));
+    const app = (list.applications || []).find((a) => a.id === Number(id));
+    if (!app) return result(list, "Application not found, or this wallet is not a lender");
+    if (app.status !== "approved") return toast("Application " + id + " is " + app.status + ", not approved", true);
+    const cfg = await (await fetch("/config")).json();
+    const t = app.terms, principal = units(t.principal);
+    toast("Step 1 of 3: mint test USDT. Confirm in your wallet");
+    await sendTx(cfg.token, "0x40c10f19" + addrWord(account) + word(principal));
+    toast("Step 2 of 3: allow the loan desk to take it. Confirm");
+    await sendTx(cfg.token, "0x095ea7b3" + addrWord(cfg.loanDesk) + word(principal));
+    toast("Step 3 of 3: fund the loan with your rules. Confirm");
+    const expiry = BigInt(Math.floor(Date.now() / 1000) + t.spendDays * 86400);
+    const head = app.humanId.replace("0x", "").padStart(64, "0") + addrWord(app.wallet) + word(principal) + word(t.instalments) + word(units(t.perPaymentCap)) + word(expiry) + word(7 * 32);
+    const tail = word(t.recipients.length) + t.recipients.map(addrWord).join("");
+    const rc = await sendTx(cfg.loanDesk, "0x31b543c7" + head + tail);
+    const log = rc.logs.find((l) => l.topics[0] === "0x0492b3cc75c468c08ba570ca29c57fef35e2c9b29c6147900fe9cdb66a7ba91b");
+    const loanId = parseInt(log.topics[1], 16);
+    await new Promise((r) => setTimeout(r, 4000)); // let the service's node catch up
+    result(await call("POST", `/lender/applications/${id}/activate`, { loanId, ...(await sig("lender", "activate", id, String(loanId))) }), "Loan " + loanId + " funded and active");
+  } catch (e) { toast(e.message || "Cancelled", true); }
+  finally { btn.disabled = false; }
 }
 async function lenderLock() {
   if (needWallet()) return;
