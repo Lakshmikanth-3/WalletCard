@@ -2,7 +2,7 @@
 // Also owns alert handling ("Was this you?").
 const { ethers } = require("ethers");
 const { evaluate } = require("./security");
-const { buildPlan, dueDatesFor } = require("./plan");
+const { buildPlan, dueDatesFor, feeFor } = require("./plan");
 const { buildRepaySession } = require("./altana");
 
 const fmt = (v) => ethers.formatUnits(v, 6);
@@ -18,7 +18,9 @@ class CheckoutError extends Error {
 
 // merchants: registered WalletCard merchants (lowercase addresses/ids). They count as known to the
 // security agent; anything else is a "new merchant".
-function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts = {}, merchants = [] }) {
+// feeBps/feeTo: platform fee (basis points of the purchase) paid by the pool to the platform address
+// and added to the card's debt, so it is repaid with the last instalment. No feeTo = no fee.
+function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts = {}, merchants = [], feeBps = 0, feeTo = null }) {
   const mutate = (fn) => {
     const db = store.load();
     for (const k of ["purchases", "plans", "attempts", "alerts", "rules", "trusted"]) db[k] = db[k] || (k === "rules" || k === "trusted" ? {} : []);
@@ -105,17 +107,30 @@ function createCheckout({ pool, store, vault, clock, notify = () => {}, planOpts
 
     // 3. One open plan at a time (repayment progress is tracked per plan).
     if ((db.plans || []).some((p) => p.cardId === cardId && p.status !== "closed")) throw new CheckoutError(409, "finish your current plan first");
-    if (amt > (await pool.available(cardId))) throw new CheckoutError(402, "over limit or pool cannot cover it");
+    let fee = feeTo && ethers.isAddress(feeTo) ? feeFor(amt, feeBps) : 0n;
+    if (amt + fee > (await pool.available(cardId))) throw new CheckoutError(402, "over limit or pool cannot cover it" + (fee ? " (including the platform fee)" : ""));
 
     // 4. Pool pays the merchant now; the card owes the amount.
     const ref = ethers.id(`${cardId}:${now}:${merchant}`);
     const tx = await pool.payFor(cardId, merchant, amt, ref);
     await tx.wait();
-    const owedAfter = card.owed + amt; // computed, not re-read: a lagging RPC node may still show the old debt
+    // 5. Platform fee: paid to the platform now, added to the debt, repaid with the last instalment.
+    let feeTx = null;
+    if (fee > 0n) {
+      try {
+        feeTx = await pool.payFor(cardId, feeTo, fee, ethers.id(`fee:${cardId}:${now}`));
+        await feeTx.wait();
+      } catch (e) {
+        console.error("platform fee not charged:", e.shortMessage || e.message); // never plan more than is owed
+        fee = 0n;
+        feeTx = null;
+      }
+    }
+    const owedAfter = card.owed + amt + fee; // computed, not re-read: a lagging RPC node may still show the old debt
     const repaid = await pool.totalRepaid(cardId);
 
     const plan = mutate((d) => {
-      const p = { id: d.plans.length + 1, ...buildPlan({ cardId, owed: owedAfter, now, repaid, dueDates }), choice };
+      const p = { id: d.plans.length + 1, ...buildPlan({ cardId, owed: owedAfter, now, repaid, dueDates, fee }), choice, feeTx: feeTx && feeTx.hash };
       d.plans.push(p);
       d.purchases.push({ cardId, merchant, amount: Number(fmt(amt)), txHash: tx.hash, at: now, planId: p.id, humanHash: ethers.keccak256(card.humanId) }); // dispute kit: who authorised it, as a hash
       return p;
