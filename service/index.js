@@ -55,7 +55,7 @@ const demoUnderwrite = async ({ poolAvailable }) => ({
   score: 740,
   limit: Math.min(50, Math.floor(poolAvailable)),
   topFactors: [
-    { factor: "demo", points: 0, max: 0, text: "TESTNET DEMO SCORE: real wallet history is only read on mainnet" },
+    { factor: "demo", points: 0, max: 0, text: "NOT A REAL ASSESSMENT: not enough wallet history on testnet, so this is a fixed demo score" },
     { factor: "income", points: 0, max: 0, text: "Example: income in 6 of the last 6 months" },
     { factor: "age", points: 0, max: 0, text: "Example: wallet active for 200 days" },
   ],

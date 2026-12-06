@@ -37,7 +37,7 @@ const notifier = createNotifier({
 // Testnet: a clearly labelled demo score (a new wallet has no history to read).
 const underwrite = async ({ poolAvailable }) =>
   env.UNDERWRITE_DEMO === "1"
-    ? { score: 740, limit: Math.min(50, Math.floor(poolAvailable)), topFactors: [{ factor: "demo", text: "TESTNET DEMO SCORE" }] }
+    ? { score: 740, limit: Math.min(50, Math.floor(poolAvailable)), topFactors: [{ factor: "demo", text: "NOT A REAL ASSESSMENT: not enough wallet history on testnet, so this is a fixed demo score" }], demo: true }
     : scoreWallet({ history: { incoming: [], outgoing: [], balances: [], firstSeen: 0 }, now: clock(), poolAvailable });
 
 const x402 = env.X402_API_KEY && env.SELLER_PAY_TO
