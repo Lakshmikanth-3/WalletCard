@@ -142,6 +142,11 @@
   .side a:hover{background:#ffffff0d;color:#fff}
   .side a[aria-current="page"]{background:#fff;color:#000}
   .view{display:none}.view.on{display:block}
+  .steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 18px;counter-reset:s;flex-wrap:wrap}
+  .steps li{flex:1;min-width:84px;font:12px var(--mono,monospace);text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#888);border-top:3px solid var(--line2,#333);padding-top:8px;counter-increment:s}
+  .steps li::before{content:counter(s) ". "}.steps li.done{color:inherit;border-color:#8a8a8a}.steps li.now{color:inherit;border-color:currentColor;font-weight:700}
+  .steps.rejected li.now{text-decoration:line-through}
+  .summary{margin-top:14px;font:13px/1.5 var(--mono,monospace);border:1px dashed var(--line2,#333);border-radius:10px;padding:10px 12px}.summary:empty{display:none}
   .view > .panel{opacity:1;transform:none}
   .view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
   .view .sub{margin:0 0 18px}
@@ -304,13 +309,22 @@
       </div>
       <p class="note" id="scoreNote"></p>
     </div>
+    <div class="panel">
+      <h3>How much do you need?</h3>
+      <p class="hint">Type an amount. If your card covers it, you go straight to checkout. If you need more, you go to a business loan with the amount filled in.</p>
+      <div class="two">
+        <div><label for="needAmt">Amount (USDT)</label><input id="needAmt" inputmode="decimal" placeholder="10"></div>
+        <div style="align-self:end"><button class="btn white" onclick="route2need()">Find the best way</button></div>
+      </div>
+      <p class="note" id="needNote"></p>
+    </div>
 
     </div>
     <div class="view" data-view="pay">
       <h2>Pay a merchant</h2><p class="sub">What a WalletCard merchant checkout does with your card details.</p>
     <div class="panel">
       <h3>Checkout</h3>
-      <p class="hint">What a WalletCard merchant checkout does. Needs the card details.</p>
+      <p class="hint">Needs the card details. "Use my card" fills them in. No interest: you repay the purchase plus a small platform fee, collected with your last instalment.</p>
       <label for="pan">Card number</label><input id="pan" inputmode="numeric" autocomplete="off" placeholder="9xxx xxxx xxxx xxxx">
       <div class="two">
         <div><label for="exp">Expiry MM/YY</label><input id="exp" autocomplete="off" placeholder="12/29"></div>
@@ -327,6 +341,7 @@
           </select></div>
       </div>
       <label for="date">Chosen date (only for "On a chosen date")</label><input id="date" type="date">
+      <div class="summary" id="feeBox" aria-live="polite"></div>
       <div class="actions"><button class="btn white" onclick="pay()">Pay</button><button class="btn line" onclick="fillCheckout()">Use my card</button></div>
     </div>
 
@@ -346,8 +361,11 @@
     <div class="view" data-view="loan">
       <h2>Business loan</h2><p class="sub">Apply, follow your application, and pay suppliers from an approved loan.</p>
     <div class="panel">
+      <ol class="steps" id="steps" aria-label="Your loan progress">
+        <li data-s="applied">Applied</li><li data-s="meeting">Meeting</li><li data-s="approved">Approved</li><li data-s="funded">Funded</li><li data-s="repaid">Repaid</li>
+      </ol>
       <h3>Apply</h3>
-      <p class="hint">For a business that needs more than a card limit. A lender reviews your plan and documents, may ask to meet, then writes the rules. Needs a Self-verified wallet.</p>
+      <p class="hint">For a business that needs more than a card limit. A lender reviews your plan and documents, may ask to meet, then writes the rules. Needs a Self-verified wallet. Your progress shows above; press "My applications" to update it.</p>
       <label for="bName">Business name</label><input id="bName" maxlength="80" autocomplete="off" placeholder="Meera Tailors">
       <label for="bPurpose">What the money is for</label><textarea id="bPurpose" maxlength="2000" placeholder="Fabric and a sewing machine for 3 new orders"></textarea>
       <div class="two">
@@ -474,6 +492,7 @@ async function applyLoan() {
     const signature = await sign(`WalletCard:apply:${account.toLowerCase()}:${ts}:${hash}`);
     const r = await call("POST", "/loans/applications", { wallet: account, businessName: clean.businessName, purpose: clean.purpose, amount: clean.amount, documents, email: val("bEmail") || undefined, ts, signature });
     result(r, "Application sent. A lender will review it");
+    if (r.application || r.id) showSteps(r.application || r);
   } catch (e) { toast(e.message || "Signing was cancelled", true); }
 }
 const showApps = (id, apps, lender) => {
@@ -487,14 +506,50 @@ const showApps = (id, apps, lender) => {
     $(id).appendChild(d);
   }
 };
+/* Progress stepper: where the latest application is, and the loan number filled in for the next step. */
+const STEP = { submitted: 0, meeting: 1, approved: 2, active: 3, closed: 4 };
+function showSteps(a) {
+  const at = a ? STEP[a.status] ?? -1 : -1;
+  $("steps").classList.toggle("rejected", !!a && a.status === "rejected");
+  [...$("steps").children].forEach((li, i) => { li.classList.toggle("done", i < at); li.classList.toggle("now", i === at); });
+  if (a && a.loanId) $("lnId").value = a.loanId;
+  if (a && a.terms && a.terms.recipients.length && !val("lnTo")) $("lnTo").value = a.terms.recipients[0];
+  if (a && a.status === "rejected") toast("Application " + a.id + " was not approved" + (a.note ? ": " + a.note : ""), true);
+}
 async function myLoans() {
   if (needWallet()) return;
   try {
     const s = await sig("loan", "mine", account.toLowerCase());
     const r = await call("GET", "/loans/applications/mine?" + q({ wallet: account, ...s }));
     showApps("myApps", r.applications, false); result(r);
+    const apps = r.applications || [];
+    showSteps(apps[apps.length - 1]);
   } catch (e) { toast(e.message, true); }
 }
+/* One door for everyone: the card if it covers the amount, a business loan if not. */
+let available = null, feeBps = 0;
+fetch("/config").then((r) => r.json()).then((c) => { feeBps = c.platformFeeBps || 0; showFee(); }).catch(() => {});
+function route2need() {
+  const n = Number(val("needAmt"));
+  if (!(n > 0)) return toast("Type the amount you need", true);
+  const total = n * (1 + feeBps / 10000);
+  if (available != null && total <= available) {
+    $("amount").value = n; showFee(); location.hash = "#/app/pay";
+    toast("Your card covers it. Choose how to pay it back");
+  } else {
+    $("bAmount").value = n; location.hash = "#/app/loan";
+    toast(available == null ? "Open your card first to check your limit. Or apply for a business loan here" : "That is more than your card's " + available + " USDT. Apply for a business loan");
+  }
+}
+function showFee() {
+  const box = $("feeBox"); if (!box) return;
+  const amt = Number(val("amount")) || 0, [type, parts] = val("plan").split(":");
+  const fee = Math.floor(amt * feeBps) / 10000, n = type === "date" || type === "full" ? 1 : Number(parts);
+  const each = Math.floor((amt / n) * 100) / 100, last = Math.round((amt - each * (n - 1) + fee) * 1e6) / 1e6;
+  box.textContent = amt > 0 ? `Purchase ${amt} USDT + platform fee ${fee} USDT (${feeBps / 100}%) = ${Math.round((amt + fee) * 1e6) / 1e6} USDT. ` +
+    (n > 1 ? `${n - 1} x ${each} USDT, then ${last} USDT last (the fee is in the last one).` : `One payment of ${last} USDT.`) + " No interest." : "";
+}
+$("amount").addEventListener("input", showFee); $("plan").addEventListener("change", showFee);
 async function viewLoan() {
   if (needWallet()) return;
   try { const id = val("lnId"); result(await call("GET", `/loans/${id}?` + q(await sig("loan", "view", id)))); } catch (e) { toast(e.message, true); }
@@ -513,6 +568,8 @@ async function lenderList() {
   try {
     const r = await call("GET", "/lender/applications?" + q(await sig("lender", "list", 0)));
     showApps("lApps", r.applications, true); result(r);
+    const next = (r.applications || []).find((x) => ["submitted", "meeting", "approved"].includes(x.status));
+    if (next) { $("dId").value = next.id; if (next.amount) $("tAmt").value = next.amount; if (next.status === "approved") toast("Application " + next.id + " is approved: press Fund"); }
   } catch (e) { toast(e.message, true); }
 }
 async function decide() {
@@ -562,7 +619,7 @@ async function fundLoan() {
     const log = rc.logs.find((l) => l.topics[0] === "0x0492b3cc75c468c08ba570ca29c57fef35e2c9b29c6147900fe9cdb66a7ba91b");
     const loanId = parseInt(log.topics[1], 16);
     await new Promise((r) => setTimeout(r, 4000)); // let the service's node catch up
-    result(await call("POST", `/lender/applications/${id}/activate`, { loanId, ...(await sig("lender", "activate", id, String(loanId))) }), "Loan " + loanId + " funded and active");
+    result(await call("POST", `/lender/applications/${id}/activate`, { loanId, ...(await sig("lender", "activate", id, String(loanId))) }), "Loan " + loanId + " funded and active"); $("kId").value = loanId;
   } catch (e) { toast(e.message || "Cancelled", true); }
   finally { btn.disabled = false; }
 }
@@ -610,6 +667,7 @@ function showStats(v) {
   if (!v) return;
   $("sLimit").textContent = v.limit ?? "-"; $("sOwed").textContent = v.owed ?? "-"; $("sOk").textContent = v.onTimeRepayments ?? "-";
   card.limit = v.limit ?? card.limit; card.frozen = !!v.frozen;
+  if (v.available != null) available = Number(v.available);
   if (v.card && v.card.last4) { card.last4 = v.card.last4; card.exp = card.exp || v.card.expiry; }
   paintCard();
 }
