@@ -12,7 +12,8 @@ import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/Messa
 /// @notice A lender (an organisation holding LENDER_ROLE) reviews an application off-chain, then funds a
 ///         loan here with its own rules: who may be paid, the cap per payment and an expiry. The money
 ///         sits in escrow and moves only to approved recipients. Suspicious activity locks the loan;
-///         only that loan's lender can release it. Zero interest.
+///         only that loan's lender can release it. The contract adds no interest
+///         and no platform fee: the lender's terms are the whole deal.
 contract LoanDesk is AccessControl, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
