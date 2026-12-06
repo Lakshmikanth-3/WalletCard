@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>WalletCard: credit that pays itself back</title>
 <meta name="description" content="A no-collateral credit card in your Celo wallet. One verified person, one card, repaid by an agent inside limits the chain enforces. Testnet demo.">
 <meta name="color-scheme" content="dark">
@@ -131,6 +132,38 @@
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.err{background:#ffd9d6}
 
+  /* ---- app (internal screens) ---- */
+  #app{display:none;max-width:1400px;margin:0 auto;padding:28px var(--pad) 60px;grid-template-columns:230px minmax(0,1fr) 340px;gap:22px;align-items:start}
+  body.in-app #app{display:grid}
+  body.in-app .hero, body.in-app #how, body.in-app .landing-only{display:none}
+  .side{position:sticky;top:84px;display:flex;flex-direction:column;gap:4px}
+  .side .who{font:400 12px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:14px 10px 6px}
+  .side a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;color:#cfcfcf;text-decoration:none;font:500 15px var(--sans)}
+  .side a:hover{background:#ffffff0d;color:#fff}
+  .side a[aria-current="page"]{background:#fff;color:#000}
+  .view{display:none}.view.on{display:block}
+  .view > .panel{opacity:1;transform:none}
+  .view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
+  .view .sub{margin:0 0 18px}
+  .activity{position:sticky;top:84px}
+  .activity pre{max-height:60vh;overflow:auto}
+  .mini{width:250px;height:156px;border-radius:16px;background:#0b0b0b;border:1px solid var(--line2);padding:18px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:16px;position:relative;overflow:hidden}
+  .mini.light{background:#f2f2f2;color:#000}
+  .mini.frozen::after{content:"FROZEN";position:absolute;inset:0;display:grid;place-items:center;background:#000b;color:#ff8a80;font:700 22px var(--mono);letter-spacing:.2em}
+  .mini b{font:700 18px var(--sans);letter-spacing:-.03em}
+  .mini .n{font:500 15px var(--mono);letter-spacing:.08em}
+  .mini .m{display:flex;justify-content:space-between;font:400 11px var(--mono);color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em}
+  .tabs-m{display:none}
+  @media (max-width:1100px){#app{grid-template-columns:200px minmax(0,1fr)}.activity{grid-column:2}}
+  @media (max-width:760px){
+    #app{grid-template-columns:minmax(0,1fr);padding-top:16px}
+    #app > *{min-width:0}
+    .view .row{flex-wrap:wrap}.view .row>div{min-width:140px}
+    .side{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px}
+    .side .who{display:none}
+    .side a{white-space:nowrap;padding:9px 12px;border:1px solid var(--line2)}
+    .activity{grid-column:auto;position:static}
+  }
   .rv{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
   .rv.in{opacity:1;transform:none}
 
@@ -147,11 +180,14 @@
 <body>
 
 <header class="top">
-  <a class="brand" href="#" aria-label="WalletCard home">
+  <a class="brand" href="#/" aria-label="WalletCard home">
     <svg viewBox="0 0 30 23" fill="#fff" aria-hidden="true"><path d="M0 2h6l7 13 3-6h6l-9 14z"/><rect x="21" y="0" width="9" height="9" rx="2"/></svg>
     <span>WalletCard - CELO SEPOLIA</span>
   </a>
-  <button class="btn white sm" id="connectBtn" onclick="connect()">Connect wallet</button>
+  <div style="display:flex;gap:10px;align-items:center">
+    <a class="btn line sm" id="appLink" href="#/app/card">Open app</a>
+    <button class="btn white sm" id="connectBtn" onclick="connect()">Connect wallet</button>
+  </div>
 </header>
 
 <main>
@@ -163,7 +199,7 @@
     <h1>Your wallet<br>is your credit.</h1>
     <p class="lead">WalletCard turns your wallet history into a card. One verified person gets one card, and an agent repays your instalments inside limits the chain enforces.</p>
     <div class="cta">
-      <a class="btn white" href="#console">Get my card</a>
+      <a class="btn white" href="#/app/card">Get my card</a>
       <a class="btn ghost" href="#how">How it works</a>
     </div>
   </div>
@@ -203,7 +239,7 @@
   </div>
 </section>
 
-<div class="supported rv">
+<div class="supported rv landing-only">
   <span class="mono">BUILT WITH</span>
   <span class="w">Celo</span><span class="w">Self Agent ID</span><span class="w">Altana</span><span class="w">x402</span>
 </div>
@@ -220,15 +256,34 @@
   </div>
 </section>
 
-<section class="block" id="console">
+<section class="block landing-only" id="try">
   <div class="rv" style="max-width:1400px;margin:0 auto">
     <h2>Try it on testnet</h2>
     <p class="sub">Connect a wallet on Celo Sepolia. Cards here use mock numbers and tiny limits. No real credit is extended.</p>
+    <div class="cta" style="margin-top:22px"><a class="btn white" href="#/app/card">Open the app</a><a class="btn line" href="#/app/loan">Apply for a business loan</a><a class="btn line" href="#/app/lender">Lender desk</a></div>
   </div>
+</section>
 
-  <div class="grid">
-    <div class="panel rv">
-      <h3>1. Get your card</h3>
+<section id="app" aria-label="WalletCard app">
+  <nav class="side" aria-label="App sections">
+    <span class="who">Cardholder</span>
+    <a href="#/app/card" data-go="card">My card</a>
+    <a href="#/app/pay" data-go="pay">Pay a merchant</a>
+    <a href="#/app/alerts" data-go="alerts">Security alerts</a>
+    <a href="/altana.html">Repayment agent</a>
+    <span class="who">Business</span>
+    <a href="#/app/loan" data-go="loan">Business loan</a>
+    <span class="who">Lender</span>
+    <a href="#/app/lender" data-go="lender">Lender desk</a>
+    <span class="who">More</span>
+    <a href="#/">Back to home</a>
+  </nav>
+  <div class="views">
+    <div class="view" data-view="card">
+      <h2>My card</h2><p class="sub">Your limit, what you owe, and your card details.</p>
+      <div class="mini" id="miniCard" aria-label="Your card"><b>WalletCard</b><span class="n" id="miniNumber">NO CARD YET</span><div class="m"><span id="miniHolder">Cardholder</span><span id="miniExp"></span></div></div>
+    <div class="panel">
+      <h3>Get your card</h3>
       <p class="hint">Sign once to prove the wallet is yours. The score on testnet is a labelled demo.</p>
       <div class="stats">
         <div class="stat"><b id="sLimit">-</b><span>Limit USDT</span></div>
@@ -250,8 +305,11 @@
       <p class="note" id="scoreNote"></p>
     </div>
 
-    <div class="panel rv">
-      <h3>2. Pay a merchant</h3>
+    </div>
+    <div class="view" data-view="pay">
+      <h2>Pay a merchant</h2><p class="sub">What a WalletCard merchant checkout does with your card details.</p>
+    <div class="panel">
+      <h3>Checkout</h3>
       <p class="hint">What a WalletCard merchant checkout does. Needs the card details.</p>
       <label for="pan">Card number</label><input id="pan" inputmode="numeric" autocomplete="off" placeholder="9xxx xxxx xxxx xxxx">
       <div class="two">
@@ -272,15 +330,23 @@
       <div class="actions"><button class="btn white" onclick="pay()">Pay</button><button class="btn line" onclick="fillCheckout()">Use my card</button></div>
     </div>
 
-    <div class="panel rv">
-      <h3>3. Security alerts</h3>
+    </div>
+    <div class="view" data-view="alerts">
+      <h2>Security alerts</h2><p class="sub">Where alerts go, and what the security agent blocked.</p>
+    <div class="panel">
+      <h3>Alert settings</h3>
       <p class="hint">Three attempts in five minutes, a big purchase at a new merchant, or a wrong CVV three times will block or freeze the card.</p>
-      <div class="actions" style="margin-top:0"><button class="btn line" onclick="loadAlerts()">Check alerts</button></div>
+      <label for="alertEmail">Send alerts to this email</label><input id="alertEmail" type="email" autocomplete="off" placeholder="you@example.com">
+      <div class="actions"><button class="btn white" onclick="saveEmail()">Save email</button><button class="btn line" onclick="linkTelegram()">Link Telegram</button><button class="btn line" onclick="loadAlerts()">Check alerts</button></div>
+      <p class="note" id="tgNote"></p>
       <div id="alerts"></div>
     </div>
 
-    <div class="panel rv">
-      <h3>4. Business loan: apply</h3>
+    </div>
+    <div class="view" data-view="loan">
+      <h2>Business loan</h2><p class="sub">Apply, follow your application, and pay suppliers from an approved loan.</p>
+    <div class="panel">
+      <h3>Apply</h3>
       <p class="hint">For a business that needs more than a card limit. A lender reviews your plan and documents, may ask to meet, then writes the rules. Needs a Self-verified wallet.</p>
       <label for="bName">Business name</label><input id="bName" maxlength="80" autocomplete="off" placeholder="Meera Tailors">
       <label for="bPurpose">What the money is for</label><textarea id="bPurpose" maxlength="2000" placeholder="Fabric and a sewing machine for 3 new orders"></textarea>
@@ -300,8 +366,11 @@
       <div id="myApps"></div>
     </div>
 
-    <div class="panel rv">
-      <h3>5. Lender desk</h3>
+    </div>
+    <div class="view" data-view="lender">
+      <h2>Lender desk</h2><p class="sub">Review applications, set the rules, fund, lock and release loans.</p>
+    <div class="panel">
+      <h3>Applications</h3>
       <p class="hint">Only a wallet with the lender role (checked on-chain) can use this. The lender reviews, writes the rules, and alone can release a locked loan.</p>
       <div class="actions" style="margin-top:0"><button class="btn line" onclick="lenderList()">Load applications</button></div>
       <div id="lApps"></div>
@@ -326,17 +395,18 @@
       <div class="actions"><button class="btn line" onclick="lenderLock()">Lock loan</button><button class="btn white" onclick="lenderRelease()">Release loan</button></div>
     </div>
 
-    <div class="panel rv">
-      <h3>Output</h3>
-      <p class="hint">The last response from the service.</p>
-      <pre id="out">-</pre>
     </div>
   </div>
-  <p class="note" style="max-width:1400px;margin:22px auto 0">Demonstration only. Card numbers are mock values on a test rail with no card network. Any real credit product would need lender licensing, KYC/AML and consumer-credit review.</p>
+  <aside class="activity panel" aria-label="Activity">
+    <h3>Activity</h3>
+    <p class="hint">The last response from the service.</p>
+    <pre id="out">-</pre>
+  </aside>
+  <p class="note" style="grid-column:1/-1">Demonstration only. Card numbers are mock values on a test rail with no card network. Any real credit product would need lender licensing, KYC/AML and consumer-credit review.</p>
 </section>
 </main>
 
-<footer>WalletCard - hackathon build - Celo Sepolia - <a href="/altana.html">repayment session (passkey)</a> - <a href="https://github.com/Lakshmikanth-3/WalletCard" rel="noopener">source</a></footer>
+<footer class="landing-only">WalletCard - hackathon build - Celo Sepolia - <a href="/altana.html">repayment session (passkey)</a> - <a href="https://github.com/Lakshmikanth-3/WalletCard" rel="noopener">source</a></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -521,6 +591,13 @@ function paintCard() {
   $("cardTag").textContent = "Testnet";
   $("badge").classList.toggle("light", card.light);
   $("badge").classList.toggle("frozen", card.frozen);
+  const mini = $("miniCard");
+  if (mini) {
+    $("miniNumber").textContent = $("cardNumber").textContent.trim() || "NO CARD YET";
+    $("miniHolder").textContent = card.name || "Cardholder";
+    $("miniExp").textContent = [$("cardExp").textContent, $("cardLimit").textContent].filter(Boolean).join("  ");
+    mini.classList.toggle("light", card.light); mini.classList.toggle("frozen", card.frozen);
+  }
 }
 function setTheme(light) {
   card.light = light;
@@ -591,7 +668,8 @@ async function reveal() {
   try {
     const r = await call("POST", `/cards/${cardId}/reveal`, await signed("reveal", cardId));
     if (r.pan) { Object.assign(card, { pan: r.pan, cvv: r.cvv, exp: r.expiry, name: r.name || card.name }); paintCard(); r.pan = "(on your card)"; r.cvv = "***"; toast("Revealed on your card"); }
-    result(r);
+    if (r.status === 404) toast("This card was opened elsewhere, so its number is not stored here", true);
+    else result(r);
   } catch (e) { toast(e.message, true); }
 }
 function fillCheckout() {
@@ -605,6 +683,24 @@ async function pay() {
   const r = await call("POST", "/checkout", { pan: val("pan").replace(/\s/g, ""), expiry: val("exp"), cvv: val("cvv"), merchant: val("merchant"), amount: val("amount"), plan });
   result(r, r.tx ? `Paid. ${r.plan.instalments.length} instalment(s) planned` : "");
   if (r.tx && account) status(true);
+}
+async function saveEmail() {
+  if (needWallet() || needCard()) return;
+  try {
+    const email = val("alertEmail");
+    const fp = (await sha256(email)).slice(2, 18);
+    const r = await call("PUT", `/cards/${cardId}/contacts`, { email, ...(await signed("contacts", cardId, fp)) });
+    result(r, "Email saved. Alerts will be sent there");
+  } catch (e) { toast(e.message, true); }
+}
+async function linkTelegram() {
+  if (needWallet() || needCard()) return;
+  try {
+    const r = await call("POST", `/cards/${cardId}/telegram-link`, await signed("telegram", cardId));
+    result(r);
+    if (r.url) { const a = document.createElement("a"); a.href = r.url; a.textContent = "Open Telegram and press Start"; a.target = "_blank"; a.rel = "noopener"; $("tgNote").replaceChildren(a, " (link works for 15 minutes)"); }
+    else if (r.code) $("tgNote").textContent = "Send /start " + r.code + " to the bot within 15 minutes.";
+  } catch (e) { toast(e.message, true); }
 }
 async function loadAlerts() {
   if (needWallet() || needCard()) return;
@@ -721,6 +817,22 @@ scramble($("eyebrow"), "Testnet demo - Celo Sepolia - No collateral", 1100);
   els.forEach((e) => io.observe(e));
 })();
 paintCard();
+
+/* ---------- routes: #/ = landing, #/app/<view> = app screens ---------- */
+function route() {
+  const m = location.hash.match(/^#\/app\/?([a-z]*)/);
+  const inApp = !!m;
+  document.body.classList.toggle("in-app", inApp);
+  $("appLink").style.display = inApp ? "none" : "";
+  if (!inApp) { if (location.hash === "#/" ) scrollTo(0, 0); return; }
+  const view = ["card", "pay", "alerts", "loan", "lender"].includes(m[1]) ? m[1] : "card";
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === view));
+  document.querySelectorAll(".side a[data-go]").forEach((a) => (a.dataset.go === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  document.title = (document.querySelector(".view.on h2") || {}).textContent + " - WalletCard";
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
 </script>
 </body>
 </html>
