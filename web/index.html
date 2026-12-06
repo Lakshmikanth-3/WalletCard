@@ -607,7 +607,11 @@ async function decide() {
 const word = (n) => BigInt(n).toString(16).padStart(64, "0");
 const addrWord = (a) => a.toLowerCase().replace("0x", "").padStart(64, "0");
 const units = (n) => BigInt(Math.round(Number(n) * 1e6));
+/* ERC-8021 attribution: the entry tag goes at the end of the calldata (contracts ignore trailing bytes). */
+let tagSuffix = "";
+fetch("/config").then((r) => r.json()).then((c) => { tagSuffix = /^0x([0-9a-f]{2})+$/i.test(c.attributionSuffix || "") ? c.attributionSuffix.slice(2).toLowerCase() : ""; }).catch(() => {});
 async function sendTx(to, data) {
+  if (tagSuffix && !data.toLowerCase().endsWith(tagSuffix)) data += tagSuffix;
   const hash = await ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, to, data }] });
   for (let i = 0; i < 60; i++) {
     const rc = await ethereum.request({ method: "eth_getTransactionReceipt", params: [hash] });
@@ -628,8 +632,10 @@ async function fundLoan() {
     if (app.status !== "approved") return toast("Application " + id + " is " + app.status + ", not approved", true);
     const cfg = await (await fetch("/config")).json();
     const t = app.terms, principal = units(t.principal);
-    toast("Step 1 of 3: mint test USDT. Confirm in your wallet");
-    await sendTx(cfg.token, "0x40c10f19" + addrWord(account) + word(principal));
+    if (cfg.network !== "celo") { // testnet only: real USDT cannot be minted
+      toast("Step 1 of 3: mint test USDT. Confirm in your wallet");
+      await sendTx(cfg.token, "0x40c10f19" + addrWord(account) + word(principal));
+    }
     toast("Step 2 of 3: allow the loan desk to take it. Confirm");
     await sendTx(cfg.token, "0x095ea7b3" + addrWord(cfg.loanDesk) + word(principal));
     toast("Step 3 of 3: fund the loan with your rules. Confirm");
