@@ -15,7 +15,7 @@ const AUTH_WINDOW_SEC = 120;
 const openMessage = (wallet, agent) => `WalletCard:open:${wallet.toLowerCase()}:${(agent || "").toLowerCase()}`;
 const actionMessage = (action, id, ts, extra = "") => `WalletCard:${action}:${id}:${ts}${extra ? ":" + extra : ""}`;
 
-function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], paid = null, loans = null, loanDesk = null, notifier = null, botUsername = () => null, clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60 }) {
+function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOpts = {}, merchants = [], paid = null, loans = null, loanDesk = null, notifier = null, botUsername = () => null, clock = () => Math.floor(Date.now() / 1000), network = "local", rateLimit = 60, fee = { bps: 0, to: null } }) {
   const app = express();
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "..", "web")));
@@ -29,7 +29,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
   // Paid, Self-gated score and card status (x402). Mounted only when a verifier, facilitator and payTo are configured.
   if (paid) mountPaidScore({ app, ...paid, underwrite, store, clock, cardStatus, poolAvailable: async () => Number(fmt(await pool.idle())) });
   if (loans) mountLoanRoutes(app, loans);
-  const co = createCheckout({ pool, store, vault, clock, notify, planOpts: periodOpts, merchants });
+  const co = createCheckout({ pool, store, vault, clock, notify, planOpts: periodOpts, merchants, feeBps: fee.bps, feeTo: fee.to });
 
   // Tiny per-IP limiter for checkout (R: brute-forcing card details).
   const hits = new Map();
@@ -228,7 +228,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
 
   app.get("/config", async (_req, res) => {
     try {
-      res.json({ network, cardPool: pool ? await pool.getAddress() : null, token: pool ? await pool.token() : null, loanDesk: loanDesk ? await loanDesk.getAddress() : null });
+      res.json({ network, cardPool: pool ? await pool.getAddress() : null, token: pool ? await pool.token() : null, loanDesk: loanDesk ? await loanDesk.getAddress() : null, platformFeeBps: fee.to ? fee.bps : 0 });
     } catch (e) {
       res.status(500).json({ error: e.shortMessage || e.message });
     }

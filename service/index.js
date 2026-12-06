@@ -118,7 +118,7 @@ console.log("Paid score endpoint (x402 + Self):", paid ? "ON (" + x402Net + ")" 
 
 const loans = makeLoans({ desk: loanDesk, store, checkSelf, notifier });
 console.log("Business loans:", loans ? "ON" : "OFF (set LOANDESK_ADDRESS)");
-const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, loans, loanDesk, botUsername: async () => botName, merchants, periodOpts, network: NET });
+const app = createApp({ pool, store, vault, checkSelf, underwrite, notify, notifier, paid, loans, loanDesk, botUsername: async () => botName, merchants, periodOpts, network: NET, fee: { bps: Number(process.env.PLATFORM_FEE_BPS || 200), to: (process.env.PLATFORM_FEE_ADDRESS || "").trim() || null } });
 
 const port = Number(process.env.PORT || 8787);
 app.listen(port, async () => {

@@ -71,5 +71,6 @@ module.exports = createServerlessApp({
       paid: x402,
       merchants: (env.MERCHANTS || "").split(",").map((m) => m.trim().toLowerCase()).filter(Boolean),
       network: NET,
+      fee: { bps: Number(env.PLATFORM_FEE_BPS || 200), to: (env.PLATFORM_FEE_ADDRESS || "").trim() || null },
     }),
 });
