@@ -61,7 +61,7 @@
   #badge .logo{font:700 22px var(--sans);letter-spacing:-.04em;display:flex;align-items:center;gap:6px}
   #badge .logo svg{width:30px;height:23px}
   #badge .tag{font:600 15px var(--sans);letter-spacing:-.02em;margin-top:6px;opacity:.95;transform:rotate(-1.5deg);transform-origin:0 0}
-  #badge .number{margin-top:auto;font:500 15.5px var(--mono);letter-spacing:.08em;word-spacing:.15em;min-height:22px}
+  #badge .number{margin-top:auto;font:500 15.5px var(--mono);letter-spacing:.02em;word-spacing:0;min-height:22px;white-space:nowrap}
   #badge .meta{display:flex;justify-content:space-between;font:400 11px var(--mono);letter-spacing:.06em;color:#bdbdbd;margin-top:8px;min-height:16px}
   #badge .holder{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
   #badge .holder span:last-child{color:#9a9a9a;transform:rotate(-4deg);transform-origin:100% 100%}
@@ -647,12 +647,15 @@ async function lenderRelease() {
 }
 
 /* ---------- card face ---------- */
+// Shown only until the visitor has a real card, and always tagged SAMPLE. The 9 prefix belongs to no card network.
+const SAMPLE = { name: "ARUN KUMAR", pan: "9402 1185 7730 4219", exp: "EXP 12/29", limit: "LIMIT 50 USDT" };
 function paintCard() {
-  $("cardHolder").textContent = card.name || "Cardholder";
-  $("cardNumber").textContent = card.pan ? card.pan.replace(/(\d{4})(?=\d)/g, "$1 ") : card.last4 ? "9*** **** **** " + card.last4 : " ";
-  $("cardExp").textContent = card.exp ? "EXP " + card.exp + (card.cvv ? "  CVV " + card.cvv : "") : card.last4 ? "ACTIVE" : "NO CARD YET";
-  $("cardLimit").textContent = card.limit ? "LIMIT " + card.limit + " USDT" : "";
-  $("cardTag").textContent = "Testnet";
+  const sample = !card.pan && !card.last4;
+  $("cardHolder").textContent = card.name || (sample ? SAMPLE.name : "Cardholder");
+  $("cardNumber").textContent = card.pan ? card.pan.replace(/(\d{4})(?=\d)/g, "$1 ") : card.last4 ? "9*** **** **** " + card.last4 : SAMPLE.pan;
+  $("cardExp").textContent = card.exp ? "EXP " + card.exp + (card.cvv ? "  CVV " + card.cvv : "") : card.last4 ? "ACTIVE" : SAMPLE.exp;
+  $("cardLimit").textContent = card.limit ? "LIMIT " + card.limit + " USDT" : sample ? SAMPLE.limit : "";
+  $("cardTag").textContent = sample ? "Sample" : "Testnet";
   $("badge").classList.toggle("light", card.light);
   $("badge").classList.toggle("frozen", card.frozen);
   const mini = $("miniCard");
