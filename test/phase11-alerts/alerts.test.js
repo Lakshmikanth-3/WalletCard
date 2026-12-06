@@ -3,7 +3,7 @@ const { ethers } = require("hardhat");
 const crypto = require("crypto");
 const request = require("supertest");
 const { createNotifier } = require("../../service/notifier");
-const { createApp, openMessage, actionMessage } = require("../../service/app");
+const { createApp, openMessage, actionMessage, digest16 } = require("../../service/app");
 const { createVault } = require("../../service/vault");
 const { memoryStore } = require("../../service/store");
 const { makeSelfChecker } = require("../../service/self");
@@ -188,7 +188,7 @@ describe("Phase 11: fraud alerts by Telegram and email", () => {
 
     it("contacts need the cardholder's signature and a valid address", async () => {
       await boot();
-      const put = async (who, email) => api.put("/cards/1/contacts").send({ email, ...(await sign(who, "contacts", 1, ethers.id(email).slice(2, 18))) });
+      const put = async (who, email) => api.put("/cards/1/contacts").send({ email, ...(await sign(who, "contacts", 1, digest16(email))) });
       expect((await api.put("/cards/1/contacts").send({ email: "a@b.com" })).status).to.equal(401);
       expect((await put(stranger, "evil@example.com")).status).to.equal(403);
       expect((await put(arun, "not-an-email")).status).to.equal(400);
@@ -198,7 +198,7 @@ describe("Phase 11: fraud alerts by Telegram and email", () => {
 
     it("someone cannot swap the email by replaying a signature made for another address", async () => {
       await boot();
-      const sig = await sign(arun, "contacts", 1, ethers.id("arun@example.com").slice(2, 18));
+      const sig = await sign(arun, "contacts", 1, digest16("arun@example.com"));
       expect((await api.put("/cards/1/contacts").send({ email: "attacker@example.com", ...sig })).status).to.equal(403);
       expect((store.load().contacts || {})[1]).to.equal(undefined);
     });

@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const crypto = require("crypto");
 const request = require("supertest");
-const { createApp, openMessage, actionMessage } = require("../../service/app");
+const { createApp, openMessage, actionMessage, digest16 } = require("../../service/app");
 const { createVault, luhnValid } = require("../../service/vault");
 const { memoryStore } = require("../../service/store");
 const { makeSelfChecker } = require("../../service/self");
@@ -237,7 +237,7 @@ describe("Phase 10: the whole product, through the HTTP API", () => {
     it("user rules: a per-purchase cap, signed by the cardholder", async () => {
       const card = (await getArunCard()).cardDetails;
       const rules = { perPurchaseCap: 5 };
-      const set = await api.put("/cards/1/rules").send({ rules, ...(await sign(arun, "rules", 1, ethers.id(JSON.stringify(rules)).slice(2, 18))) });
+      const set = await api.put("/cards/1/rules").send({ rules, ...(await sign(arun, "rules", 1, digest16(JSON.stringify(rules)))) });
       expect(set.status).to.equal(200);
       const r = await buy(card, 10);
       expect(r.status).to.equal(403);

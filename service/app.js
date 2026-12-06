@@ -7,6 +7,7 @@ const { readUntil } = require("./chain-read");
 const { mountPaidScore } = require("./paid-score");
 const { mountLoanRoutes } = require("./loan-routes");
 
+const digest16 = (s) => require("crypto").createHash("sha256").update(String(s)).digest("hex").slice(0, 16); // short fingerprint a browser can also compute
 const fmt = (v) => ethers.formatUnits(v, 6);
 const AUTH_WINDOW_SEC = 120;
 
@@ -136,7 +137,13 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
   app.post("/cards/:cardId/reveal", route(async (req, res) => {
     if (!validId(req.params.cardId)) return bad(res, "bad cardId");
     if (await auth(req, res, "reveal", req.params.cardId)) return;
-    res.json(vault.reveal(Number(req.params.cardId)));
+    let card;
+    try {
+      card = vault.reveal(Number(req.params.cardId));
+    } catch {
+      return bad(res, "no card details are stored for this card", 404);
+    }
+    res.json(card);
   }));
 
   for (const action of ["freeze", "unfreeze"]) {
@@ -153,7 +160,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
   app.put("/cards/:cardId/rules", route(async (req, res) => {
     if (!validId(req.params.cardId)) return bad(res, "bad cardId");
     const rules = req.body.rules || {};
-    if (await auth(req, res, "rules", req.params.cardId, ethers.id(JSON.stringify(rules)).slice(2, 18))) return;
+    if (await auth(req, res, "rules", req.params.cardId, digest16(JSON.stringify(rules)))) return;
     const db = store.load();
     db.rules = { ...(db.rules || {}), [req.params.cardId]: rules };
     store.save(db);
@@ -165,7 +172,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
     if (!validId(req.params.cardId)) return bad(res, "bad cardId");
     if (!notifier) return bad(res, "alerts are not configured", 501);
     const address = String((req.body || {}).email || "");
-    if (await auth(req, res, "contacts", req.params.cardId, ethers.id(address).slice(2, 18))) return;
+    if (await auth(req, res, "contacts", req.params.cardId, digest16(address))) return;
     try {
       notifier.setEmail(Number(req.params.cardId), address);
     } catch (e) {
@@ -230,4 +237,4 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
   return app;
 }
 
-module.exports = { createApp, openMessage, actionMessage };
+module.exports = { createApp, openMessage, actionMessage, digest16 };
