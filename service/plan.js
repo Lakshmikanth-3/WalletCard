@@ -36,15 +36,22 @@ function dueDatesFor(choice, now, { weekSec = WEEK, monthSec = MONTH, maxDateSec
   return Array.from({ length: parts }, (_, i) => now + step * (i + 1));
 }
 
-function buildPlan({ cardId, owed, count, periodSec, now, repaid = 0n, dueDates }) {
+/** Platform fee in base units: `bps` of the purchase (200 = 2%). Collected with the last instalment. */
+function feeFor(amount, bps) {
+  return bps > 0 ? (amount * BigInt(bps)) / 10000n : 0n;
+}
+
+// `owed` already includes `fee` (it is on-chain debt); the fee sits only in the last instalment.
+function buildPlan({ cardId, owed, count, periodSec, now, repaid = 0n, dueDates, fee = 0n }) {
   const dates = dueDates || (count ? Array.from({ length: count }, (_, i) => now + periodSec * (i + 1)) : null);
   if (!dates) throw new Error("dueDates or count required");
   const n = dates.length;
   if (![1, 2, 3, 4, 6].includes(n)) throw new Error("count must be 1, 2, 3, 4 or 6");
   if (!dueDates && ![1, 2, 4].includes(n)) throw new Error("count must be 1, 2 or 4");
   if (owed <= 0n) throw new Error("nothing owed");
-  const per = owed / BigInt(n);
-  const last = owed - per * BigInt(n - 1); // remainder goes to the last instalment
+  if (fee < 0n || fee >= owed) throw new Error("bad fee");
+  const per = (owed - fee) / BigInt(n);
+  const last = owed - per * BigInt(n - 1); // remainder and the platform fee go to the last instalment
   const instalments = dates.map((dueAt, i) => ({
     n: i + 1,
     amount: (i === n - 1 ? last : per).toString(),
@@ -53,7 +60,7 @@ function buildPlan({ cardId, owed, count, periodSec, now, repaid = 0n, dueDates 
     status: "due",
   }));
   // `last` is the largest instalment, so it is the session spend cap.
-  return { cardId: Number(cardId), startOwed: owed.toString(), startRepaid: repaid.toString(), instalments, status: "active", cap: last.toString(), lastDue: dates[n - 1] };
+  return { cardId: Number(cardId), startOwed: owed.toString(), startRepaid: repaid.toString(), instalments, status: "active", cap: last.toString(), lastDue: dates[n - 1], fee: fee.toString() };
 }
 
-module.exports = { buildPlan, dueDatesFor, ALLOWED, WEEK, MONTH };
+module.exports = { buildPlan, dueDatesFor, feeFor, ALLOWED, WEEK, MONTH };
