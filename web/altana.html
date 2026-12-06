@@ -68,7 +68,7 @@ let client, wallet, cfg, session, agentKey, limits;
 
 async function boot() {
   cfg = await (await fetch("/config")).json();
-  client = createClient({ chains: [CELO_SEPOLIA], appCode: "walletcard" });
+  client = createClient({ chains: [CELO_SEPOLIA], appCode: cfg.attributionCode || "walletcard" });
 }
 const ready = boot().catch((e) => show("wallet", "Could not start: " + e.message));
 const opened = (w) => {
