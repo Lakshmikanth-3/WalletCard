@@ -54,6 +54,25 @@ if (cmd === "grant") {
   console.log("session granted. Limits (put these in the submission):");
   console.log(JSON.parse(fs.readFileSync(SAVE, "utf8")).limits);
   console.log("saved to", SAVE);
+} else if (cmd === "erc8004") {
+  // Register this Altana wallet in the chain's ERC-8004 identity registry (required for every track).
+  // The SDK may already have done it after the first admin action; then it reports "already-registered".
+  const site = flag("site", "https://walletcard-xi.vercel.app");
+  const r = await client.registerAgentIdentity({
+    wallet, signer: admin,
+    identity: { name: "WalletCard repayment agent", description: "Repays WalletCard instalments from the owner's Altana wallet, only via CardPool.repay, under a spend cap and expiry the owner sets and can revoke.", endpoint: site },
+  });
+  console.log("ERC-8004 (put agentId in the submission):", JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+  const count = await sdk.erc8004AgentCount(client.network ? client.network : (mainnet ? sdk.CELO : sdk.CELO_SEPOLIA), wallet.address).catch((e) => "unknown (" + e.message.slice(0, 80) + ")");
+  console.log("agents owned by this wallet in the registry:", String(count));
+  // No reverse lookup on the registry: find the mint (Transfer from 0x0 to this wallet) in recent blocks.
+  const p = new ethers.JsonRpcProvider(process.env.RPC_URL || (mainnet ? "https://forno.celo.org" : "https://forno.celo-sepolia.celo-testnet.org"));
+  const reg = sdk.erc8004Registry(mainnet ? 42220 : 11142220), T = ethers.id("Transfer(address,address,uint256)");
+  const head = await p.getBlockNumber();
+  for (let to = head; to > head - 3_000_000; to -= 100_000) {
+    const logs = await p.getLogs({ address: reg, topics: [T, ethers.ZeroHash, ethers.zeroPadValue(wallet.address, 32)], fromBlock: Math.max(0, to - 99_999), toBlock: to }).catch(() => []);
+    if (logs.length) { console.log("ERC-8004 agentId:", BigInt(logs[0].topics[3]).toString(), "registry", reg, "tx", link(logs[0].transactionHash)); break; }
+  }
 } else if (cmd === "show") {
   if (!fs.existsSync(SAVE)) throw new Error("no saved session: run grant first");
   const s = JSON.parse(fs.readFileSync(SAVE, "utf8"));
@@ -71,7 +90,7 @@ if (cmd === "grant") {
   saved.revokedTx = r.transactionHash;
   fs.writeFileSync(SAVE, JSON.stringify(saved, null, 2));
 } else {
-  console.log("usage: node scripts/altana-grant.mjs grant|show|revoke [--cap N] [--total N] [--period day|week|month] [--days N] [--mainnet]");
+  console.log("usage: node scripts/altana-grant.mjs grant|show|revoke|erc8004 [--cap N] [--total N] [--period day|week|month] [--days N] [--mainnet]");
   process.exit(1);
 }
 process.exit(0);
