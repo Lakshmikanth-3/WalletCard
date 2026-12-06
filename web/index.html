@@ -202,7 +202,7 @@
   <div class="hero-copy">
     <p class="eyebrow" id="eyebrow">Testnet demo - Celo Sepolia - No collateral</p>
     <h1>Your wallet<br>is your credit.</h1>
-    <p class="lead">WalletCard turns your wallet history into a card. One verified person gets one card, and an agent repays your instalments inside limits the chain enforces.</p>
+    <p class="lead">Credit for people, controlled capital for businesses. WalletCard turns your wallet history into a card: one verified person gets one card, and an agent repays your instalments inside limits the chain enforces. A business that needs more gets a lender-approved loan held in escrow, paid only to approved suppliers.</p>
     <div class="cta">
       <a class="btn white" href="#/app/card">Get my card</a>
       <a class="btn ghost" href="#how">How it works</a>
@@ -382,6 +382,13 @@
       </div>
       <div class="actions"><button class="btn white" onclick="spendLoan()">Pay from loan</button><button class="btn line" onclick="viewLoan()">Loan status</button></div>
       <div id="myApps"></div>
+      <details><summary>What happens if my loan is locked?</summary>
+        <p class="hint"><b>What locks it:</b> a payment to an address the lender did not approve, a payment above the per-payment cap, 4 payment attempts within 5 minutes, or a missed instalment. The lender can also lock it.</p>
+        <p class="hint"><b>What is frozen:</b> only the money still held in escrow. Payments already made to approved suppliers stay made: a blockchain payment cannot be reversed.</p>
+        <p class="hint"><b>What still works:</b> you can keep repaying while the loan is locked.</p>
+        <p class="hint"><b>Who can release it:</b> only that loan's lender, by signing a release. Neither you nor WalletCard can unlock it.</p>
+        <p class="hint"><b>If you think it is a mistake:</b> reply to the lender's email or Telegram alert, or contact the lender with your loan number. The lender reviews it and decides. After the expiry date, or while it is locked, the lender can take back the unspent money.</p>
+      </details>
     </div>
 
     </div>
@@ -698,7 +705,7 @@ async function openCard() {
     if (r.cardDetails) {
       const d = r.cardDetails;
       Object.assign(card, { pan: d.pan, cvv: d.cvv, exp: d.expiry, name: d.name || card.name, last4: d.pan.slice(-4) });
-      $("scoreNote").textContent = `Score ${r.score}. ` + (r.topFactors || []).map((f) => f.text).join(" - ");
+      $("scoreNote").textContent = (r.demo || (r.topFactors || []).some((f) => f.factor === "demo") ? `Demo score ${r.score} (not a real assessment). ` : `Score ${r.score}. `) +(r.topFactors || []).map((f) => f.text).join(" - ");
       $("pan").value = d.pan; $("exp").value = d.expiry; $("cvv").value = d.cvv;
       showStats(r);
       delete r.cardDetails; r.cardDetails = "(shown on your card, once)";
