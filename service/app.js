@@ -228,7 +228,7 @@ function createApp({ pool, store, checkSelf, vault, underwrite, notify, periodOp
 
   app.get("/config", async (_req, res) => {
     try {
-      res.json({ network, cardPool: pool ? await pool.getAddress() : null, token: pool ? await pool.token() : null, loanDesk: loanDesk ? await loanDesk.getAddress() : null, platformFeeBps: fee.to ? fee.bps : 0 });
+      res.json({ network, cardPool: pool ? await pool.getAddress() : null, token: pool ? await pool.token() : null, loanDesk: loanDesk ? await loanDesk.getAddress() : null, platformFeeBps: fee.to ? fee.bps : 0, attributionSuffix: process.env.ATTRIBUTION_DATA_SUFFIX || null, attributionCode: process.env.ATTRIBUTION_CODE || null });
     } catch (e) {
       res.status(500).json({ error: e.shortMessage || e.message });
     }
