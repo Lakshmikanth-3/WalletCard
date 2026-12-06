@@ -51,7 +51,17 @@
   #lanyard{position:absolute;z-index:3;top:0;bottom:0;right:clamp(12px,12vw,230px);width:340px;touch-action:none;pointer-events:none}
   #rope{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   #badge{position:absolute;left:0;top:0;width:250px;height:370px;border-radius:18px;pointer-events:auto;cursor:grab;transform-origin:50% 0;will-change:transform;user-select:none;touch-action:none;
-         background:#0b0b0b;border:1px solid #2c2c2c;box-shadow:0 30px 60px #000c,inset 0 0 0 1px #ffffff08;color:#fff;overflow:hidden}
+         background:radial-gradient(120% 80% at 0% 0%,#2a2a2e 0%,#111114 45%,#050506 100%);border:1px solid #333;box-shadow:0 30px 60px #000c,inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff08;color:#fff;overflow:hidden}
+  #badge::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ffffff14 45%,#ffffff05 52%,transparent 62%)}
+  #badge .chiprow{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+  #badge .chip{width:44px;height:34px;filter:drop-shadow(0 1px 1px #0008)}
+  #badge .nfc{width:22px;height:22px;opacity:.85}
+  #badge .meta small,#badge .holder small{display:block;font:500 7.5px var(--mono);letter-spacing:.14em;opacity:.6;margin-bottom:2px}
+  #badge .meta b,#badge .holder b{font-weight:500}
+  #badge .brand{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+  #badge .brand i{font:italic 800 19px var(--sans);letter-spacing:-.04em;color:#fff;opacity:.95}
+  #badge .brand em{font:600 7.5px var(--mono);font-style:normal;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-top:3px}
+  #badge.light .brand i{color:#000}
   #badge:active{cursor:grabbing}
   #badge::before{content:"";position:absolute;inset:0;opacity:.9;pointer-events:none;
     background:repeating-linear-gradient(45deg,#ffffff0f 0 1px,transparent 1px 13px),repeating-linear-gradient(-45deg,#ffffff0f 0 1px,transparent 1px 13px);
@@ -61,14 +71,14 @@
   #badge .logo{font:700 22px var(--sans);letter-spacing:-.04em;display:flex;align-items:center;gap:6px}
   #badge .logo svg{width:30px;height:23px}
   #badge .tag{font:600 15px var(--sans);letter-spacing:-.02em;margin-top:6px;opacity:.95;transform:rotate(-1.5deg);transform-origin:0 0}
-  #badge .number{margin-top:auto;font:500 15.5px var(--mono);letter-spacing:.02em;word-spacing:0;min-height:22px;white-space:nowrap}
+  #badge .number{margin-top:16px;font:600 17px var(--mono);text-shadow:0 1px 0 #000,0 -1px 0 #ffffff30;letter-spacing:.02em;word-spacing:0;min-height:22px;white-space:nowrap}
   #badge .meta{display:flex;justify-content:space-between;font:400 11px var(--mono);letter-spacing:.06em;color:#bdbdbd;margin-top:8px;min-height:16px}
   #badge .holder{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-  #badge .holder span:last-child{color:#9a9a9a;transform:rotate(-4deg);transform-origin:100% 100%}
-  #badge.light{background:#f2f2f2;color:#000;border-color:#d6d6d6}
+  #badge .holder{align-items:flex-end}
+  #badge.light{background:radial-gradient(120% 80% at 0% 0%,#ffffff 0%,#ececec 55%,#d9d9d9 100%);color:#000;border-color:#d6d6d6}
   #badge.light::before{background:repeating-linear-gradient(45deg,#0000000f 0 1px,transparent 1px 13px),repeating-linear-gradient(-45deg,#0000000f 0 1px,transparent 1px 13px)}
   #badge.light .meta,#badge.light .holder span:last-child{color:#555}
-  #badge.frozen::after{content:"FROZEN";position:absolute;left:0;right:0;top:46%;text-align:center;font:700 26px var(--mono);letter-spacing:.2em;color:#ff8a80;background:#000b;padding:10px 0}
+  #badge.frozen::after{background:none;content:"FROZEN";position:absolute;left:0;right:0;top:46%;text-align:center;font:700 26px var(--mono);letter-spacing:.2em;color:#ff8a80;background:#000b;padding:10px 0}
   #badge.light.frozen::after{background:#fffb}
 
   /* personalize */
@@ -216,9 +226,13 @@
       <div class="inner">
         <div class="logo"><svg viewBox="0 0 30 23" fill="currentColor" aria-hidden="true"><path d="M0 2h6l7 13 3-6h6l-9 14z"/><rect x="21" y="0" width="9" height="9" rx="2"/></svg>WalletCard</div>
         <div class="tag">Credit that pays itself back</div>
+        <div class="chiprow" aria-hidden="true">
+          <svg class="chip" viewBox="0 0 46 36"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset=".5" stop-color="#c9a44c"/><stop offset="1" stop-color="#8f6d24"/></linearGradient></defs><rect x=".5" y=".5" width="45" height="35" rx="6" fill="url(#cg)" stroke="#6d521a"/><path d="M0 12h14M0 24h14M32 12h14M32 24h14M14 0v36M32 0v36M14 18h18" stroke="#6d521a" stroke-width="1.2" fill="none"/><rect x="18" y="8" width="10" height="20" rx="3" fill="none" stroke="#6d521a" stroke-width="1.2"/></svg>
+          <svg class="nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7a8 8 0 0 1 0 10M12 4.5a12 12 0 0 1 0 15M16 2a16 16 0 0 1 0 20M4.5 9.5a3.5 3.5 0 0 1 0 5"/></svg>
+        </div>
         <div class="number" id="cardNumber">&nbsp;</div>
-        <div class="meta"><span id="cardExp">NO CARD YET</span><span id="cardLimit"></span></div>
-        <div class="holder"><span id="cardHolder">Cardholder</span><span id="cardTag">Testnet</span></div>
+        <div class="meta"><span><small>VALID THRU</small><b id="cardExp">NO CARD YET</b></span><span><small>CREDIT LIMIT</small><b id="cardLimit"></b></span></div>
+        <div class="holder"><span><small>CARDHOLDER</small><b id="cardHolder">Cardholder</b></span><span class="brand"><i>credit</i><em id="cardTag">Testnet</em></span></div>
       </div>
     </div>
   </div>
@@ -648,14 +662,14 @@ async function lenderRelease() {
 
 /* ---------- card face ---------- */
 // Shown only until the visitor has a real card, and always tagged SAMPLE. The 9 prefix belongs to no card network.
-const SAMPLE = { name: "ARUN KUMAR", pan: "9402 1185 7730 4219", exp: "EXP 12/29", limit: "LIMIT 50 USDT" };
+const SAMPLE = { name: "ARUN KUMAR", pan: "9402 1185 7730 4219", exp: "12/29", limit: "50 USDT" };
 function paintCard() {
   const sample = !card.pan && !card.last4;
   $("cardHolder").textContent = card.name || (sample ? SAMPLE.name : "Cardholder");
   $("cardNumber").textContent = card.pan ? card.pan.replace(/(\d{4})(?=\d)/g, "$1 ") : card.last4 ? "9*** **** **** " + card.last4 : SAMPLE.pan;
-  $("cardExp").textContent = card.exp ? "EXP " + card.exp + (card.cvv ? "  CVV " + card.cvv : "") : card.last4 ? "ACTIVE" : SAMPLE.exp;
-  $("cardLimit").textContent = card.limit ? "LIMIT " + card.limit + " USDT" : sample ? SAMPLE.limit : "";
-  $("cardTag").textContent = sample ? "Sample" : "Testnet";
+  $("cardExp").textContent = card.exp ? card.exp + (card.cvv ? "  CVV " + card.cvv : "") : card.last4 ? "ACTIVE" : SAMPLE.exp;
+  $("cardLimit").textContent = card.limit ? card.limit + " USDT" : sample ? SAMPLE.limit : "";
+  $("cardTag").textContent = sample ? "Sample card" : "Testnet";
   $("badge").classList.toggle("light", card.light);
   $("badge").classList.toggle("frozen", card.frozen);
   const mini = $("miniCard");
