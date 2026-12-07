@@ -1,0 +1,62 @@
+[
+  {
+    "id": "problem",
+    "title": "The problem",
+    "text": "Imagine you need money for something important. You go to a bank, fill out forms, hand over statements, and wait. Even after all that, credit can still be out of reach.",
+    "captions": [
+      "Need credit? Prepare for paperwork.",
+      "Forms. Statements. Waiting. More waiting."
+    ]
+  },
+  {
+    "id": "intro",
+    "title": "Meet WalletCard",
+    "text": "What if your wallet activity could help you get credit? Meet WalletCard. An on-chain credit platform built on Celo, using verified identity, wallet history, and limited agents.",
+    "captions": [
+      "Meet WalletCard",
+      "Credit for people. Controlled capital for businesses."
+    ]
+  },
+  {
+    "id": "live",
+    "title": "Live demo",
+    "text": "",
+    "captions": []
+  },
+  {
+    "id": "alerts",
+    "title": "Real alerts",
+    "text": "These alerts are real, from the testnet build. The lender gets each new application on Telegram and by email. The founder gets the meeting request and the approval. And when a loan payment broke the rules, the lender was told at once that the loan was locked.",
+    "captions": [
+      "Real alerts: Telegram and email"
+    ]
+  },
+  {
+    "id": "explorer",
+    "title": "Proof in the explorer",
+    "text": "Every transaction is public on the Celo Sepolia block explorer. The live payment from this demo. The two percent platform fee. A paid x402 request from a verified agent. The Altana session revoke. And the lender releasing a locked loan.",
+    "captions": [
+      "Proof in the block explorer"
+    ]
+  },
+  {
+    "id": "escrow",
+    "title": "Controlled business funding",
+    "text": "Approved money goes into escrow. A payment to an approved supplier goes through. A payment to anyone else is blocked, and the loan locks. Only the lender can release it. Nothing is reversed. The money simply never leaves.",
+    "captions": [
+      "Funds held in escrow.",
+      "Approved suppliers only.",
+      "Rule broken: the loan locks.",
+      "Only the lender can release it."
+    ]
+  },
+  {
+    "id": "reveal",
+    "title": "The whole system",
+    "text": "Self verifies the person. Altana limits the agent. Celo runs every transaction, and x402 lets agents pay for data. Every step is proven on the Celo Sepolia testnet. WalletCard. Credit for people. Controlled capital for businesses.",
+    "captions": [
+      "Proven on the Celo Sepolia testnet.",
+      "walletcard-xi.vercel.app"
+    ]
+  }
+]
