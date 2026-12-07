@@ -8,6 +8,8 @@ WalletCard puts a no-collateral credit card inside a Celo wallet. There is one c
 - App: https://walletcard-xi.vercel.app/#/app/card
 - Hackathon: *Agents Open for Business* (Loops House × Celo)
 - Tracks: **Self Agent ID: Verified Agent Payments** and **Altana Smart Agentic Wallets**
+- Network: **Celo Sepolia testnet**, with Self's mock passport (see [Network status](#network-status))
+- Demo video: a 3-minute end-to-end recording of the live app (link in the submission). The video source is in [demo-video/](demo-video/)
 
 ---
 
@@ -117,6 +119,19 @@ node scripts/altana-grant.mjs revoke                                  # stop the
 | Web app (single page) | [web/index.html](web/index.html) |
 | Serverless entry (Vercel) | [api/index.js](api/index.js) |
 
+## Repository layout
+
+```
+contracts/     CardPool.sol (card pool, limits, repay, fee) and LoanDesk.sol (business-loan escrow)
+service/       Express service: Self check, underwriting, checkout, plans, security agent, x402, Altana, alerts
+api/           Vercel serverless entry (wraps the service)
+web/           Single-page app (index.html) and the Altana passkey page (altana.html)
+public/        Static files served with the app
+scripts/       Deploy, live checks (fee, two agents, x402, Altana cap), browser UI test
+test/          214 tests in 22 phases
+demo-video/    Source of the demo video (Remotion): scenes, live-recording driver, narration script
+```
+
 ## Architecture
 
 ```
@@ -180,25 +195,25 @@ Main settings in `.env`:
 
 ## Evidence (Celo Sepolia)
 
+- Live card payment recorded in the demo video (the pool pays the shop 1 USD₮): [0x6174…7643](https://celo-sepolia.blockscout.com/tx/0x61741347eee2f9956ccb7249a590ca22d5e946b7bd65f821676128aeb93a7643)
+- Altana wallet [0xCE47…2231](https://celo-sepolia.blockscout.com/address/0xCE47a8Ff9828fF81bf4264De8cCEaD3652dA2231). Its session may call only `CardPool.repay(uint256,uint256)` at `0x01bA…60C7`, with a cap of 5 USD₮ per day, until 2026-12-07 13:53 UTC
 - Altana session revoke: [0xe1ea…322d](https://celo-sepolia.blockscout.com/tx/0xe1eadd9a52b6d02238017c23de7fb9f330ec9d58a06320a6db35ec9ac694322d)
-- x402 paid card status settlement: [0x9a85…361a](https://celo-sepolia.blockscout.com/tx/0x9a852c03aee80e08cb7705d3ce756b4aec85b0cf21ed3afabdab970a7814361a)
+- x402 paid card status settlement: [0x9a85…361a](https://celo-sepolia.blockscout.com/tx/0x9a852c03aee80e08cb7705d3ce756b4aec85b0cf21ed3afabdab970a7814361a), and another from a Self-verified agent: [0x99c5…2731](https://celo-sepolia.blockscout.com/tx/0x99c591a909fa874846b2d62209dfb380fe34b27361703c2126e81f0bfe312731). PayTo address: `0x5D11C300B3AB6B70AE5c6c1E1f74A8B82c01bbd4`
 - Lender-only release of a locked business loan: [0x9f40…8f8f](https://celo-sepolia.blockscout.com/tx/0x9f40c339b995ef27ae0d07fa3ada3d7267a101201e182f8a831f65c871608f8f)
 - ERC-8004 agent **1226** on the Sepolia registry: [mint tx](https://celo-sepolia.blockscout.com/tx/0x753b38462b85ff14976007027d9d1b950404d54689e3fa5142d1b81ed488a107)
 - 2% platform fee on a live checkout (2 USD₮ purchase, card debt +2.04): [merchant 0xbcba…50f6](https://celo-sepolia.blockscout.com/tx/0xbcba405ff5e253003db466c842fcc579f777dca0b5e188b9cd81cfb51c4f50f6), [fee 0x5252…8e2e](https://celo-sepolia.blockscout.com/tx/0x5252caee02fa16fe4649f063ade6c44944afd9d1c77af21d2204652458358e2e) (`node scripts/fee-live.js`)
 - Two Self agents (111 and 112) of one person share one card, limit and debt: agent 111 spends 5 USD₮, and agent 112 sees the same card 5 with the same shared debt and limit ([0x511f…c7b5](https://celo-sepolia.blockscout.com/tx/0x511f397348eeef1ed4ef3216b6a250bbc0c2e22beb7d64380eeb6c94321cc7b5), `node scripts/two-agents-live.js`). With a limit of 1 agent per person, the second agent is refused: `401 Human has 2 agents (max 1)`
 
-## Mainnet status
+## Network status
 
-| Item | Status |
-|---|---|
-| CardPool / LoanDesk deployed on Celo mainnet | _pending_ |
-| Self Agent ID (mainnet registry `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`) agentId | _pending_ |
-| Altana wallet and session grant tx | _pending_ |
-| Altana revoke tx | _pending_ |
-| x402 payment tx | _pending_ |
-| ERC-8004 agentId (registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`) | _pending_ |
+This build is complete on the **Celo Sepolia testnet**. Every flow above runs there, and the transactions are listed in [Evidence](#evidence-celo-sepolia). Identity uses Self's **mock passport**, which is how Self Agent ID works on testnet.
 
-This table will be filled with transaction links once the mainnet deployment runs.
+The build is **not deployed on Celo mainnet**. The code is ready for it:
+- the deploy commands are above, and `--mainnet` is added for Altana;
+- the mainnet registries are configured: Self Agent ID `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944` and ERC-8004 `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`;
+- demo scoring is blocked on mainnet.
+
+Going live would also need funded wallets and, for a real credit product, the licensing noted below.
 
 ## Tests
 
