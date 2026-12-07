@@ -162,6 +162,11 @@
   button:disabled{opacity:.45;cursor:not-allowed}
   .demo-tl{margin:0;padding-left:20px;line-height:1.7;color:var(--muted)}.demo-tl b{color:var(--fg)}
   .sched{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.sched td,.sched th{padding:7px 6px;border-bottom:1px solid var(--line2,#333);text-align:left}.sched th{color:var(--muted);font-weight:500}
+  .faq details{border-bottom:1px solid var(--line2,#333);padding:12px 0}.faq summary{cursor:pointer;font:600 16px var(--sans)!important;color:var(--fg)!important;text-transform:none!important;letter-spacing:0!important}.faq p{color:var(--muted);margin:8px 0 0;line-height:1.6}
+  .tour-hi{outline:3px solid #fff!important;outline-offset:4px;border-radius:12px;position:relative;z-index:51}
+  #tourBox{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:#fff;color:#000;border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px #000a;display:none}
+  #tourBox.on{display:block}#tourBox h4{margin:0 0 6px;font-size:16px}#tourBox p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#333}
+  #tourBox .tb{display:flex;gap:8px;justify-content:space-between;align-items:center}#tourBox button{border:1px solid #000;background:#fff;color:#000;border-radius:8px;padding:7px 12px;cursor:pointer;font:500 14px var(--sans)}#tourBox button.p{background:#000;color:#fff}
   .view h1,.view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
   .view .sub{margin:0 0 18px}
   .activity{position:sticky;top:84px}
@@ -300,6 +305,8 @@
     <a href="#/app/lender" data-go="lender">Lender desk</a>
     <span class="who">More</span>
     <a href="#/app/proof" data-go="proof">Proof on-chain</a>
+    <a href="#/app/faq" data-go="faq">FAQ</a>
+    <a href="#" onclick="tour(0);return false">Take the tour</a>
     <a href="#/">Back to home</a>
   </nav>
   <div class="views">
@@ -475,6 +482,22 @@
         <div class="actions"><a class="btn white" href="/altana.html">Set up or revoke the agent</a></div>
       </div>
     </div>
+    <div class="view" data-view="faq">
+      <h1>Questions and answers</h1><p class="sub">Plain answers about the card, the agent and business loans.</p>
+      <div class="panel faq">
+        <details><summary>What is WalletCard?</summary><p>A small credit card inside your Celo wallet. You buy now and pay back in weekly or monthly parts. Businesses that need more can get a loan from a lender.</p></details>
+        <details><summary>Do I need collateral or a bank account?</summary><p>No. Your limit comes from your wallet history: regular income, past repayments, balance and how long the wallet has been active.</p></details>
+        <details><summary>What does it cost?</summary><p>No interest. A 2% platform fee is added to each purchase and paid with the last instalment. For example, 20 USD₮ in 4 weeks is 5 + 5 + 5 + 5.40.</p></details>
+        <details><summary>Why do I verify with Self?</summary><p>So one person gets one card. Self proves you are a real, unique person without sharing your passport details. All your wallets and agents share that one card and one limit.</p></details>
+        <details><summary>What can the repayment agent do?</summary><p>Only pay back your card, only up to the weekly cap you set, and only until the date you choose. It cannot send money anywhere else. You can stop it in one transaction.</p></details>
+        <details><summary>What if I pay late or miss a payment?</summary><p>A late payment is recorded and can lower your limit. Paying on time can raise it. The card cannot be used while a payment is overdue.</p></details>
+        <details><summary>What if someone tries to misuse my card?</summary><p>Unusual activity, such as repeated attempts, a wrong CVV, an odd amount or a new shop, is blocked. The card freezes and you get a Telegram or email alert asking "Was this you?"</p></details>
+        <details><summary>How do business loans work?</summary><p>A lender reviews your application, may meet you, and sets rules such as approved suppliers and a cap per payment. The money is held in escrow and can go only to those suppliers. A payment to anyone else locks the loan until the lender releases it.</p></details>
+        <details><summary>Where does the money come from?</summary><p>From a lending pool funded by backers. The pool pays the shop when you buy, and your repayments go back into it.</p></details>
+        <details><summary>Is this real credit?</summary><p>Not yet. This is a hackathon build on the Celo Sepolia testnet. Card numbers are mock values and the testnet score is a labelled demo. A real product would need lender licensing, KYC/AML and consumer-credit review.</p></details>
+        <details><summary>How can I check it is real?</summary><p>Open Proof on-chain. Every claim links to a real transaction you can check on the block explorer.</p></details>
+      </div>
+    </div>
     <div class="view" data-view="proof">
       <h1>Proof on-chain</h1><p class="sub">Every claim here is a real transaction on Celo Sepolia. Click to check it on the block explorer.</p>
       <div class="panel">
@@ -491,6 +514,7 @@
       </div>
     </div>
   </div>
+  <div id="tourBox" role="dialog" aria-live="polite" aria-label="Guided tour"><h4 id="tourT"></h4><p id="tourP"></p><div class="tb"><span id="tourN" style="font-size:12px;color:#666"></span><span><button onclick="tour(-1)">Skip</button> <button onclick="tour(tour.i-1)" id="tourBack">Back</button> <button class="p" onclick="tour(tour.i+1)" id="tourNext">Next</button></span></div></div>
   <aside class="activity panel" aria-label="Activity">
     <h3>Activity</h3>
     <p class="hint">The last response from the service.</p>
@@ -998,6 +1022,32 @@ scramble($("eyebrow"), "Testnet demo - Celo Sepolia - No collateral", 1100);
 })();
 paintCard();
 
+/* ---------- guided tour ---------- */
+const TOUR = [
+  ["card", "#miniCard", "Your card", "This is your WalletCard. Before you have one, a sample is shown. One verified person gets one card."],
+  ["card", "#needAmt", "How much do you need?", "Type an amount. If your card covers it, you go to checkout. If you need more, you go to a business loan."],
+  ["pay", "#feeBox", "No interest, one small fee", "See exactly what you pay: the purchase, a 2% fee in the last part, and every due date."],
+  ["agent", "[data-view=agent] .panel", "An agent repays for you", "It pays back your card from your own wallet. It can do nothing else, has a cap and an end date, and you can stop it any time."],
+  ["lender", "[data-view=lender] .panel", "Loans for businesses", "A lender sets the rules. The money goes only to approved suppliers, and misuse locks the loan."],
+  ["proof", "[data-view=proof] .panel", "Check it yourself", "Every claim links to a real transaction on Celo Sepolia. Questions? Open the FAQ."]];
+function tour(i) {
+  document.querySelectorAll(".tour-hi").forEach((e) => e.classList.remove("tour-hi"));
+  const box = $("tourBox");
+  if (i < 0 || i >= TOUR.length) { box.classList.remove("on"); try { localStorage.setItem("wcTour", "1"); } catch {} return; }
+  tour.i = i;
+  const [view, sel, t, p] = TOUR[i];
+  if (!location.hash.startsWith("#/app/" + view)) location.hash = "#/app/" + view;
+  setTimeout(() => {
+    const el = document.querySelector(".view.on " + sel) || document.querySelector(sel);
+    if (el) { const tgt = el.closest(".panel") && sel.startsWith("#") && el.tagName === "INPUT" ? el.closest(".panel") : el; tgt.classList.add("tour-hi"); tgt.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }
+  }, 60);
+  $("tourT").textContent = t; $("tourP").textContent = p; $("tourN").textContent = (i + 1) + " of " + TOUR.length;
+  $("tourBack").style.visibility = i ? "visible" : "hidden"; $("tourNext").textContent = i === TOUR.length - 1 ? "Done" : "Next";
+  box.classList.add("on");
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("tourBox").classList.contains("on")) tour(-1); });
+addEventListener("hashchange", () => { if (/^#\/app(\/card)?\/?$/.test(location.hash) && !tour.started) { tour.started = true; try { if (!localStorage.getItem("wcTour")) setTimeout(() => tour(0), 400); } catch {} } });
+
 /* ---------- routes: #/ = landing, #/app/<view> = app screens ---------- */
 function route() {
   const m = location.hash.match(/^#\/app\/?([a-z]*)/);
@@ -1005,7 +1055,7 @@ function route() {
   document.body.classList.toggle("in-app", inApp);
   $("appLink").style.display = inApp ? "none" : "";
   if (!inApp) { if (location.hash === "#/" ) scrollTo(0, 0); return; }
-  const view = ["card", "pay", "alerts", "loan", "lender", "agent", "proof"].includes(m[1]) ? m[1] : "card";
+  const view = ["card", "pay", "alerts", "loan", "lender", "agent", "proof", "faq"].includes(m[1]) ? m[1] : "card";
   if (route._v !== view) { $("out").textContent = "-"; route._v = view; }
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === view));
   document.querySelectorAll(".side a[data-go]").forEach((a) => (a.dataset.go === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -1014,6 +1064,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 route();
+if (location.hash.startsWith("#/app")) dispatchEvent(new HashChangeEvent("hashchange"));
 </script>
 </body>
 </html>
