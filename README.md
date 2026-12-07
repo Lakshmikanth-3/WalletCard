@@ -185,7 +185,7 @@ Main settings in `.env`:
 - Lender-only release of a locked business loan: [0x9f40…8f8f](https://celo-sepolia.blockscout.com/tx/0x9f40c339b995ef27ae0d07fa3ada3d7267a101201e182f8a831f65c871608f8f)
 - ERC-8004 agent **1226** on the Sepolia registry: [mint tx](https://celo-sepolia.blockscout.com/tx/0x753b38462b85ff14976007027d9d1b950404d54689e3fa5142d1b81ed488a107)
 - 2% platform fee on a live checkout (2 USD₮ purchase, card debt +2.04): [merchant 0xbcba…50f6](https://celo-sepolia.blockscout.com/tx/0xbcba405ff5e253003db466c842fcc579f777dca0b5e188b9cd81cfb51c4f50f6), [fee 0x5252…8e2e](https://celo-sepolia.blockscout.com/tx/0x5252caee02fa16fe4649f063ade6c44944afd9d1c77af21d2204652458358e2e) (`node scripts/fee-live.js`)
-- Two Self agents (111 and 112) of one person share one card, limit and debt
+- Two Self agents (111 and 112) of one person share one card, limit and debt: agent 111 spends 5 USD₮, and agent 112 sees the same card 5 with the same shared debt and limit ([0x511f…c7b5](https://celo-sepolia.blockscout.com/tx/0x511f397348eeef1ed4ef3216b6a250bbc0c2e22beb7d64380eeb6c94321cc7b5), `node scripts/two-agents-live.js`). With a limit of 1 agent per person, the second agent is refused: `401 Human has 2 agents (max 1)`
 
 ## Mainnet status
 
