@@ -12,3 +12,7 @@ celo.md
 .vercel
 .env*
 web/vendor
+
+# local media and notes
+*.mp4
+PROJECT_REPORT.md
