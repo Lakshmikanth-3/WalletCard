@@ -26,6 +26,7 @@
 </head>
 <body>
 <main>
+  <p><a href="/#/app/agent" style="color:inherit">← Back to the app</a></p>
   <h1>Repayment session</h1>
   <p>You hold the wallet with a passkey (your device's fingerprint or screen lock). You give the repayment agent a limited session: it can call only <code>CardPool.repay</code>, up to a cap, until an expiry. You can revoke it any time. No key is ever typed or sent anywhere. Testnet only (Celo Sepolia).</p>
 
@@ -56,7 +57,7 @@
 </main>
 
 <script type="module">
-import { createClient, CELO_SEPOLIA, serializeSession, signerFromPrivateKey } from "/vendor/altana-browser.js";
+import { createClient, CELO_SEPOLIA, serializeSession, signerFromPrivateKey } from "/vendor/altana-browser.mjs";
 
 const $ = (id) => document.getElementById(id);
 const link = (h) => "https://celo-sepolia.blockscout.com/tx/" + h;

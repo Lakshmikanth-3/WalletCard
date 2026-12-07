@@ -1,4 +1,4 @@
-// Pre-package the Altana SDK for the browser (passkey wallet page): web/vendor/altana-browser.js
+// Pre-package the Altana SDK for the browser (passkey wallet page): web/vendor/altana-browser.mjs
 const path = require("path");
 require("esbuild")
   .build({
@@ -12,8 +12,8 @@ require("esbuild")
     target: "es2022",
     minify: true,
     define: { "process.env.NODE_ENV": '"production"', global: "globalThis" },
-    outfile: path.join(__dirname, "..", "web", "vendor", "altana-browser.js"),
+    outfile: path.join(__dirname, "..", "web", "vendor", "altana-browser.mjs"),
     logLevel: "warning",
   })
-  .then(() => console.log("web/vendor/altana-browser.js written"))
+  .then(() => console.log("web/vendor/altana-browser.mjs written"))
   .catch(() => process.exit(1));
