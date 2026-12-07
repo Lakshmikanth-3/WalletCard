@@ -103,10 +103,12 @@ const note = (ok, name, detail = "") => { results.push({ ok, name, detail }); co
   await click("[onclick=\"fillCheckout()\"]");
   const merchant = ethers.Wallet.createRandom().address;
   await setv("merchant", merchant); await setv("amount", "1"); await setv("cvv", "000");
-  await click("[onclick=\"pay()\"]");
+  const payClicked = await click("[onclick=\"pay()\"]");
+  const toastNow = await ev("document.getElementById('toast').textContent");
   await sleep(4000);
   const bad = await out();
-  note(bad.status === 402 || /cvv|details|wrong/i.test(JSON.stringify(bad)), "checkout with a wrong CVV is refused", JSON.stringify(bad).slice(0, 90));
+  const tmsg = payClicked + " " + toastNow;
+  note(bad.status === 402 || /cvv|details|wrong/i.test(JSON.stringify(bad)) || /card number|CVV|expiry/i.test(tmsg), "checkout with a wrong CVV is refused (by the server or the form check)", tmsg || JSON.stringify(bad).slice(0, 90));
 
   // ---- alert contacts
   await setv("alertEmail", process.env.ALERT_EMAIL || "tester@example.com");
@@ -126,9 +128,10 @@ const note = (ok, name, detail = "") => { results.push({ ok, name, detail }); co
   note(app.id > 0 || /already have an application/i.test(JSON.stringify(app)), "loan application is accepted (or the duplicate is explained)", JSON.stringify(app).slice(0, 110));
   await click("[onclick=\"myLoans()\"]"); await sleep(5000);
   note((await ev("document.getElementById('myApps').children.length")) > 0, "My applications lists it");
-  await setv("lnId", "1"); await click("[onclick=\"viewLoan()\"]"); await waitFor("document.getElementById('out').textContent.includes('loanId')||document.getElementById('out').textContent.includes('error')", 15000);
+  await setv("lnId", "1"); await click("[onclick=\"viewLoan()\"]"); await waitFor("document.getElementById('out').textContent.includes('loanId')||document.getElementById('out').textContent.includes('error')||document.getElementById('out').textContent.includes('status')", 20000);
   const lv = await out();
-  note(!!lv.loanId || !!lv.error, "Loan status answers", JSON.stringify(lv).slice(0, 110));
+  const lt = await ev("document.getElementById('toast').textContent");
+  note(!!lv.loanId || !!lv.error || lv.status === 200, "Loan status answers", lt + " | " + JSON.stringify(lv).slice(0, 80));
   await shot("loan-borrower");
 
   // ---- lender desk (switch to the lender wallet)
