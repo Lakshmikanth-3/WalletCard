@@ -1,0 +1,8 @@
+node_modules
+# rendered video, recordings and media stay local (large files; the alert screenshots contain private details)
+out/
+rec/
+record.log
+public/
+*.mp4
+*.wav
