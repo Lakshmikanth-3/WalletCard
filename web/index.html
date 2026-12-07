@@ -152,14 +152,16 @@
   .side a:hover{background:#ffffff0d;color:#fff}
   .side a[aria-current="page"]{background:#fff;color:#000}
   .view{display:none}.view.on{display:block}
-  .steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 18px;counter-reset:s;flex-wrap:wrap}
-  .steps li{flex:1;min-width:84px;font:12px var(--mono,monospace);text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#888);border-top:3px solid var(--line2,#333);padding-top:8px;counter-increment:s}
+  .steps{display:flex;gap:4px;list-style:none;padding:0;margin:0 0 18px;counter-reset:s;flex-wrap:nowrap}
+  .steps li{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:11px var(--mono,monospace);text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#888);border-top:3px solid var(--line2,#333);padding-top:8px;counter-increment:s}
   .steps li::before{content:counter(s) ". "}.steps li.done{color:inherit;border-color:#8a8a8a}.steps li.now{color:inherit;border-color:currentColor;font-weight:700}
   .steps.rejected li.now{text-decoration:line-through}
   .summary{margin-top:14px;font:13px/1.5 var(--mono,monospace);border:1px dashed var(--line2,#333);border-radius:10px;padding:10px 12px}.summary:empty{display:none}
   .view > .panel{opacity:1;transform:none}
   input[aria-invalid="true"]{border-color:var(--bad)!important}
   button:disabled{opacity:.45;cursor:not-allowed}
+  .demo-tl{margin:0;padding-left:20px;line-height:1.7;color:var(--muted)}.demo-tl b{color:var(--fg)}
+  .sched{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.sched td,.sched th{padding:7px 6px;border-bottom:1px solid var(--line2,#333);text-align:left}.sched th{color:var(--muted);font-weight:500}
   .view h1,.view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
   .view .sub{margin:0 0 18px}
   .activity{position:sticky;top:84px}
@@ -327,6 +329,12 @@
       <p class="note" id="scoreNote"></p>
     </div>
     <div class="panel">
+      <h3>Repayment schedule</h3>
+      <p class="hint">Every instalment, its due date and whether it is paid. The 2% platform fee is in the last one.</p>
+      <div id="sched"></div>
+      <div class="actions"><button class="btn line" onclick="schedule()">Show my schedule</button></div>
+    </div>
+    <div class="panel">
       <h3>How much do you need?</h3>
       <p class="hint">Type an amount. If your card covers it, you go straight to checkout. If you need more, you go to a business loan with the amount filled in.</p>
       <div class="two">
@@ -411,6 +419,19 @@
     </div>
     <div class="view" data-view="lender">
       <h1>Lender desk</h1><p class="sub">Review applications, set the rules, fund, lock and release loans.</p>
+    <div class="panel">
+      <h3>Sample loan, start to finish (no wallet needed)</h3>
+      <p class="hint">This is what a lender sees for one real loan we ran on Celo Sepolia.</p>
+      <ol class="demo-tl">
+        <li><b>Applied.</b> A tailoring shop asks for 30 USD₮ to buy cloth and thread.</li>
+        <li><b>Meeting.</b> The lender talks to the owner and checks the business.</li>
+        <li><b>Approved with rules.</b> Money may go only to two approved suppliers, at most 12 USD₮ per payment.</li>
+        <li><b>Funded.</b> 30 USD₮ goes into escrow. The owner never holds it directly.</li>
+        <li><b>Paid a supplier.</b> 10 USD₮ to an approved supplier: allowed.</li>
+        <li><b>Tried to pay someone else.</b> Blocked, and the loan <b>locked</b> automatically.</li>
+        <li><b>Released by the lender.</b> Only the lender can unlock it: <a href="https://celo-sepolia.blockscout.com/tx/0x9f40c339b995ef27ae0d07fa3ada3d7267a101201e182f8a831f65c871608f8f" target="_blank" rel="noopener">see the release transaction</a>.</li>
+      </ol>
+    </div>
     <div class="panel">
       <h3>Applications</h3>
       <p class="hint">Only a wallet with the lender role (checked on-chain) can use this. The lender reviews, writes the rules, and alone can release a locked loan.</p>
@@ -549,7 +570,7 @@ async function applyLoan() {
     const signature = await sign(`WalletCard:apply:${account.toLowerCase()}:${ts}:${hash}`);
     const r = await call("POST", "/loans/applications", { wallet: account, businessName: clean.businessName, purpose: clean.purpose, amount: clean.amount, documents, email: val("bEmail") || undefined, ts, signature });
     result(r, "Application sent. A lender will review it");
-    if (r.application || r.id) showSteps(r.application || r);
+    if (r.application || r.id) { showSteps(r.application || r); $("bAmount").value = ""; }
   } catch (e) { toast(e.message || "Signing was cancelled", true); }
 }
 const showApps = (id, apps, lender) => {
@@ -810,6 +831,26 @@ async function reveal() {
 function fillCheckout() {
   if (!card.pan) return toast("No card details in this page yet. Use Show number and CVV", true);
   $("pan").value = card.pan; $("exp").value = card.exp; $("cvv").value = card.cvv || "";
+}
+function drawSchedule(plans, sample) {
+  const fmtU = (v) => (Number(v) / 1e6).toFixed(2);
+  const st = { due: "Due", paid_on_time: "Paid on time", paid_late: "Paid late", missed: "Missed" };
+  if (!plans.length) { $("sched").innerHTML = '<p class="note">No purchases yet, so nothing is due.</p>'; return; }
+  $("sched").innerHTML = plans.map((p) => {
+    const rows = p.instalments.map((i, k) => `<tr><td>${k + 1}</td><td>${new Date(i.dueAt * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</td><td>${fmtU(i.amount)} USDT${k === p.instalments.length - 1 && Number(p.fee) > 0 ? " (incl. fee " + fmtU(p.fee) + ")" : ""}</td><td>${st[i.status] || i.status}</td></tr>`).join("");
+    return `<table class="sched"><thead><tr><th>#</th><th>Due</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }).join("") + (sample ? '<p class="note">Sample schedule for a 20 USDT purchase in 4 weekly parts. Connect a wallet to see yours.</p>' : "");
+}
+async function schedule() {
+  if (!account || !cardId) {
+    const now = Math.floor(Date.now() / 1000), W = 7 * 86400, amt = [5e6, 5e6, 5e6, 5.4e6];
+    return drawSchedule([{ fee: 4e5, instalments: amt.map((a, k) => ({ amount: a, dueAt: now + (k + 1) * W, status: "due" })) }], true);
+  }
+  try {
+    const r = await call("GET", `/cards/${cardId}/purchases?` + q(await signed("purchases", cardId)));
+    if (r.error) return result(r);
+    drawSchedule((r.plans || []).filter((p) => p.status !== "closed").concat((r.plans || []).filter((p) => p.status === "closed").slice(-1)), false);
+  } catch (e) { toast(e.message, true); }
 }
 async function pay() {
   const pan = val("pan").replace(/\s/g, ""), exp = val("exp"), cvv = val("cvv"), mer = val("merchant"), amt = Number(val("amount"));
