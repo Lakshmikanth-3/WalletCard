@@ -13,7 +13,7 @@
 <style>
   :root{
     --bg:#000; --bg2:#0a0a0a; --panel:#0d0d0d; --line:#1f1f1f; --line2:#2b2b2b;
-    --fg:#fff; --muted:#a1a1a1; --dim:#6b6b6b; --ok:#7ee0a3; --bad:#ff8a80;
+    --fg:#fff; --muted:#a1a1a1; --dim:#8c8c8c; --ok:#7ee0a3; --bad:#ff8a80;
     --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --mono:"Geist Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
     --pad:clamp(20px,5vw,80px);
@@ -82,7 +82,7 @@
   #badge.light.frozen::after{background:#fffb}
 
   /* personalize */
-  .personalize{position:absolute;z-index:4;right:clamp(14px,3vw,48px);bottom:34px;width:min(420px,calc(100vw - 28px))}
+  .personalize{position:absolute;z-index:4;right:clamp(14px,3vw,48px);bottom:8px;width:min(420px,calc(100vw - 28px))}
   .personalize .row1{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .personalize .lab{font:400 14px var(--sans);color:#d8d8d8;background:#000a;padding:4px 8px;border-radius:6px}
   .dots{display:flex;gap:10px}
@@ -158,7 +158,9 @@
   .steps.rejected li.now{text-decoration:line-through}
   .summary{margin-top:14px;font:13px/1.5 var(--mono,monospace);border:1px dashed var(--line2,#333);border-radius:10px;padding:10px 12px}.summary:empty{display:none}
   .view > .panel{opacity:1;transform:none}
-  .view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
+  input[aria-invalid="true"]{border-color:var(--bad)!important}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .view h1,.view h2{font:600 28px var(--sans);letter-spacing:-.03em;margin:0 0 4px}
   .view .sub{margin:0 0 18px}
   .activity{position:sticky;top:84px}
   .activity pre{max-height:60vh;overflow:auto}
@@ -174,7 +176,7 @@
     #app{grid-template-columns:minmax(0,1fr);padding-top:16px}
     #app > *{min-width:0}
     .view .row{flex-wrap:wrap}.view .row>div{min-width:140px}
-    .side{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px}
+    .side{position:static;flex-direction:row;flex-wrap:wrap;gap:6px;padding-bottom:6px}
     .side .who{display:none}
     .side a{white-space:nowrap;padding:9px 12px;border:1px solid var(--line2)}
     .activity{grid-column:auto;position:static}
@@ -268,7 +270,7 @@
     <div class="rv"><h2>How it works</h2><p class="sub">Four steps from a wallet to a repaid card. Every limit is checked by code, not by promise.</p></div>
     <div>
       <div class="item rv"><span class="time">01</span><span class="ttl">Verify once</span><p>Scan your passport or Aadhaar in the Self app. Self Agent ID proves one real person stands behind the agent. Unverified agents are turned away.</p></div>
-      <div class="item rv"><span class="time">02</span><span class="ttl">Get a score</span><p>Your wallet history becomes a score and a limit. Each score is an x402 call paid in USDC, and only verified agents can buy it.</p></div>
+      <div class="item rv"><span class="time">02</span><span class="ttl">Get a score</span><p>Your wallet history becomes a score and a limit. Each score is an x402 call paid in USD₮, and only verified agents can buy it.</p></div>
       <div class="item rv"><span class="time">03</span><span class="ttl">Buy now, pay in parts</span><p>Pay a merchant with the card number. Choose full, weekly, monthly or a date. A security agent blocks and freezes anything unusual.</p></div>
       <div class="item rv"><span class="time">04</span><span class="ttl">Repaid by your agent</span><p>An Altana session key repays each instalment from your wallet. It can only call the card contract, up to a cap, until an expiry, and you can revoke it in one transaction.</p></div>
     </div>
@@ -289,17 +291,18 @@
     <a href="#/app/card" data-go="card">My card</a>
     <a href="#/app/pay" data-go="pay">Pay a merchant</a>
     <a href="#/app/alerts" data-go="alerts">Security alerts</a>
-    <a href="/altana.html">Repayment agent</a>
+    <a href="#/app/agent" data-go="agent">Repayment agent</a>
     <span class="who">Business</span>
     <a href="#/app/loan" data-go="loan">Business loan</a>
     <span class="who">Lender</span>
     <a href="#/app/lender" data-go="lender">Lender desk</a>
     <span class="who">More</span>
+    <a href="#/app/proof" data-go="proof">Proof on-chain</a>
     <a href="#/">Back to home</a>
   </nav>
   <div class="views">
     <div class="view" data-view="card">
-      <h2>My card</h2><p class="sub">Your limit, what you owe, and your card details.</p>
+      <h1>My card</h1><p class="sub">Your limit, what you owe, and your card details.</p>
       <div class="mini" id="miniCard" aria-label="Your card"><b>WalletCard</b><span class="n" id="miniNumber">NO CARD YET</span><div class="m"><span id="miniHolder">Cardholder</span><span id="miniExp"></span></div></div>
     <div class="panel">
       <h3>Get your card</h3>
@@ -317,9 +320,9 @@
         <button class="btn line" onclick="status()">Refresh</button>
       </div>
       <div class="actions">
-        <button class="btn line sm" onclick="act('freeze')">Freeze</button>
-        <button class="btn line sm" onclick="act('unfreeze')">Unfreeze</button>
-        <button class="btn line sm" onclick="reveal()">Show number and CVV</button>
+        <button class="btn line sm needc" onclick="act('freeze')" disabled>Freeze</button>
+        <button class="btn line sm needc" onclick="act('unfreeze')" disabled>Unfreeze</button>
+        <button class="btn line sm needc" onclick="reveal()" disabled title="Available after your card is issued">Show number and CVV</button>
       </div>
       <p class="note" id="scoreNote"></p>
     </div>
@@ -335,16 +338,16 @@
 
     </div>
     <div class="view" data-view="pay">
-      <h2>Pay a merchant</h2><p class="sub">What a WalletCard merchant checkout does with your card details.</p>
+      <h1>Pay a merchant</h1><p class="sub">What a WalletCard merchant checkout does with your card details.</p>
     <div class="panel">
       <h3>Checkout</h3>
       <p class="hint">Needs the card details. "Use my card" fills them in. No interest: you repay the purchase plus a small platform fee, collected with your last instalment.</p>
-      <label for="pan">Card number</label><input id="pan" inputmode="numeric" autocomplete="off" placeholder="9xxx xxxx xxxx xxxx">
+      <label for="pan">Card number</label><input id="pan" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="9xxx xxxx xxxx xxxx">
       <div class="two">
-        <div><label for="exp">Expiry MM/YY</label><input id="exp" autocomplete="off" placeholder="12/29"></div>
-        <div><label for="cvv">CVV</label><input id="cvv" inputmode="numeric" autocomplete="off" placeholder="123"></div>
+        <div><label for="exp">Expiry MM/YY</label><input id="exp" maxlength="5" autocomplete="off" placeholder="12/29"></div>
+        <div><label for="cvv">CVV</label><input id="cvv" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="123"></div>
       </div>
-      <label for="merchant">Merchant address</label><input id="merchant" autocomplete="off" placeholder="0x...">
+      <label for="merchant">Merchant address</label><input id="merchant" maxlength="42" autocomplete="off" placeholder="0x...">
       <div class="two">
         <div><label for="amount">Amount (USDT)</label><input id="amount" value="10" inputmode="decimal"></div>
         <div><label for="plan">How to pay</label>
@@ -361,7 +364,7 @@
 
     </div>
     <div class="view" data-view="alerts">
-      <h2>Security alerts</h2><p class="sub">Where alerts go, and what the security agent blocked.</p>
+      <h1>Security alerts</h1><p class="sub">Where alerts go, and what the security agent blocked.</p>
     <div class="panel">
       <h3>Alert settings</h3>
       <p class="hint">Three attempts in five minutes, a big purchase at a new merchant, or a wrong CVV three times will block or freeze the card.</p>
@@ -373,7 +376,7 @@
 
     </div>
     <div class="view" data-view="loan">
-      <h2>Business loan</h2><p class="sub">Apply, follow your application, and pay suppliers from an approved loan.</p>
+      <h1>Business loan</h1><p class="sub">Apply, follow your application, and pay suppliers from an approved loan.</p>
     <div class="panel">
       <ol class="steps" id="steps" aria-label="Your loan progress">
         <li data-s="applied">Applied</li><li data-s="meeting">Meeting</li><li data-s="approved">Approved</li><li data-s="funded">Funded</li><li data-s="repaid">Repaid</li>
@@ -407,7 +410,7 @@
 
     </div>
     <div class="view" data-view="lender">
-      <h2>Lender desk</h2><p class="sub">Review applications, set the rules, fund, lock and release loans.</p>
+      <h1>Lender desk</h1><p class="sub">Review applications, set the rules, fund, lock and release loans.</p>
     <div class="panel">
       <h3>Applications</h3>
       <p class="hint">Only a wallet with the lender role (checked on-chain) can use this. The lender reviews, writes the rules, and alone can release a locked loan.</p>
@@ -434,6 +437,37 @@
       <div class="actions"><button class="btn line" onclick="lenderLock()">Lock loan</button><button class="btn white" onclick="lenderRelease()">Release loan</button></div>
     </div>
 
+    </div>
+
+    <div class="view" data-view="agent">
+      <h1>Repayment agent</h1><p class="sub">An agent pays your instalments from your own Altana wallet. You set the limits and can stop it at any time.</p>
+      <div class="panel">
+        <h3>What the agent can do</h3>
+        <ul class="hint" style="line-height:1.7;margin:0 0 10px;padding-left:18px">
+          <li><b>Can:</b> pay back your WalletCard, nothing else.</li>
+          <li><b>Can:</b> spend up to the cap you choose, for example 5 USD₮ a week.</li>
+          <li><b>Until:</b> the expiry date you choose, for example 30 days.</li>
+          <li><b>Cannot:</b> send money anywhere else, or touch your other funds.</li>
+          <li><b>Stop it:</b> one transaction revokes it for good.</li>
+        </ul>
+        <p class="note">Your own key grants the permission on your device. WalletCard never holds it. Technical detail: the session may call only <code>CardPool.repay</code>.</p>
+        <div class="actions"><a class="btn white" href="/altana.html">Set up or revoke the agent</a></div>
+      </div>
+    </div>
+    <div class="view" data-view="proof">
+      <h1>Proof on-chain</h1><p class="sub">Every claim here is a real transaction on Celo Sepolia. Click to check it on the block explorer.</p>
+      <div class="panel">
+        <ul class="hint" style="line-height:1.9;margin:0;padding-left:18px">
+          <li>Self: two agents of one person share card 5 (one limit, one debt): <a href="https://celo-sepolia.blockscout.com/tx/0x511f397348eeef1ed4ef3216b6a250bbc0c2e22beb7d64380eeb6c94321cc7b5" target="_blank" rel="noopener">0x511f…c7b5</a></li>
+          <li>x402: a verified agent paid for card status: <a href="https://celo-sepolia.blockscout.com/tx/0x99c591a909fa874846b2d62209dfb380fe34b27361703c2126e81f0bfe312731" target="_blank" rel="noopener">0x99c5…2731</a></li>
+          <li>Checkout: pool paid the merchant: <a href="https://celo-sepolia.blockscout.com/tx/0xbcba405ff5e253003db466c842fcc579f777dca0b5e188b9cd81cfb51c4f50f6" target="_blank" rel="noopener">0xbcba…50f6</a></li>
+          <li>Checkout: 2% platform fee added to the card debt: <a href="https://celo-sepolia.blockscout.com/tx/0x5252caee02fa16fe4649f063ade6c44944afd9d1c77af21d2204652458358e2e" target="_blank" rel="noopener">0x5252…8e2e</a></li>
+          <li>Altana: repayment session revoked in one transaction: <a href="https://celo-sepolia.blockscout.com/tx/0xe1eadd9a52b6d02238017c23de7fb9f330ec9d58a06320a6db35ec9ac694322d" target="_blank" rel="noopener">0xe1ea…322d</a></li>
+          <li>Business loan: locked loan released by the lender only: <a href="https://celo-sepolia.blockscout.com/tx/0x9f40c339b995ef27ae0d07fa3ada3d7267a101201e182f8a831f65c871608f8f" target="_blank" rel="noopener">0x9f40…8f8f</a></li>
+          <li>ERC-8004: agent identity 1226 registered: <a href="https://celo-sepolia.blockscout.com/tx/0x753b38462b85ff14976007027d9d1b950404d54689e3fa5142d1b81ed488a107" target="_blank" rel="noopener">0x753b…a107</a></li>
+        </ul>
+        <p class="note">Try the refusal yourself: an agent without a Self signature gets <code>401</code> from <code>/card/&lt;wallet&gt;/status</code>.</p>
+      </div>
     </div>
   </div>
   <aside class="activity panel" aria-label="Activity">
@@ -480,7 +514,9 @@ async function signed(action, id, extra = "") {
   return { ts, signature: await sign(`WalletCard:${action}:${id}:${ts}${extra ? ":" + extra : ""}`) };
 }
 const needCard = () => { if (!cardId) { toast("Open or refresh your card first", true); return true; } return false; };
-function result(r, okMsg) { out(r); r.error ? toast(r.error, true) : okMsg && toast(okMsg); }
+const FRIENDLY = [[/bad merchant/i, "That merchant address isn't valid. It starts with 0x and has 40 more characters"], [/bad amount/i, "Enter an amount above 0"], [/card (not found|details)|bad card|cvv|expir/i, "The card number, expiry or CVV doesn't match a card"], [/limit/i, "That is more than your card's available limit"], [/frozen/i, "This card is frozen. Unfreeze it on My card"], [/Cannot reach/i, "The service can't be reached. Check your connection and try again"]];
+const friendly = (e) => { const m = FRIENDLY.find(([re]) => re.test(e)); return m ? m[1] : e; };
+function result(r, okMsg) { out(r); r.error ? toast(friendly(String(r.error)), true) : okMsg && toast(okMsg); }
 
 /* ---------- wallet ---------- */
 async function connect() {
@@ -552,14 +588,19 @@ let available = null, feeBps = 0;
 fetch("/config").then((r) => r.json()).then((c) => { feeBps = c.platformFeeBps || 0; showFee(); }).catch(() => {});
 function route2need() {
   const n = Number(val("needAmt"));
-  if (!(n > 0)) return toast("Type the amount you need", true);
+  const raw = val("needAmt");
+  if (!raw) return toast("Type the amount you need", true);
+  if (isNaN(n)) return toast("Use numbers only, for example 10", true);
+  if (n <= 0) return toast("The amount must be above 0", true);
   const total = n * (1 + feeBps / 10000);
-  if (available != null && total <= available) {
+  const lim = available != null ? available : 50;
+  if (n < 1) return toast("The smallest purchase is 1 USDT", true);
+  if (total <= lim) {
     $("amount").value = n; showFee(); location.hash = "#/app/pay";
-    toast("Your card covers it. Choose how to pay it back");
+    toast(available != null ? "Your card covers it. Choose how to pay it back" : "This fits the 50 USDT starter limit. Connect a wallet to check your own");
   } else {
     $("bAmount").value = n; location.hash = "#/app/loan";
-    toast(available == null ? "Open your card first to check your limit. Or apply for a business loan here" : "That is more than your card's " + available + " USDT. Apply for a business loan");
+    toast("That is more than " + (available != null ? "your card's " + available : "the 50 USDT starter") + " limit, so a business loan fits better");
   }
 }
 function showFee() {
@@ -567,8 +608,13 @@ function showFee() {
   const amt = Number(val("amount")) || 0, [type, parts] = val("plan").split(":");
   const fee = Math.floor(amt * feeBps) / 10000, n = type === "date" || type === "full" ? 1 : Number(parts);
   const each = Math.floor((amt / n) * 100) / 100, last = Math.round((amt - each * (n - 1) + fee) * 1e6) / 1e6;
-  box.textContent = amt > 0 ? `Purchase ${amt} USDT + platform fee ${fee} USDT (${feeBps / 100}%) = ${Math.round((amt + fee) * 1e6) / 1e6} USDT. ` +
-    (n > 1 ? `${n - 1} x ${each} USDT, then ${last} USDT last (the fee is in the last one).` : `One payment of ${last} USDT.`) + " No interest." : "";
+  const raw = val("amount");
+  if (raw && !(amt >= 1)) { box.textContent = isNaN(Number(raw)) ? "Use numbers only, for example 10." : "The smallest purchase is 1 USDT."; return; }
+  const lim = available != null ? available : 50, total = amt + fee;
+  const gap = type === "monthly" ? 30 : 7, dates = n > 1 ? " Due: " + Array.from({ length: n }, (_, k) => new Date(Date.now() + (k + 1) * gap * 864e5).toLocaleDateString(undefined, { day: "numeric", month: "short" })).join(", ") + "." : "";
+  const over = total > lim ? ` This is more than the ${lim} USDT limit: <a href="#/app/loan" onclick="$('bAmount').value=${amt}">apply for a business loan</a> instead.` : "";
+  box.innerHTML = amt > 0 ? `Purchase ${amt} USDT + platform fee ${fee} USDT (${feeBps / 100}%) = ${Math.round((amt + fee) * 1e6) / 1e6} USDT. ` +
+    (n > 1 ? `${n - 1} x ${each} USDT, then ${last} USDT last (the fee is in the last one).` : `One payment of ${last} USDT.`) + " No interest." + dates + over : "";
 }
 $("amount").addEventListener("input", showFee); $("plan").addEventListener("change", showFee);
 async function viewLoan() {
@@ -678,10 +724,11 @@ function paintCard() {
   $("cardTag").textContent = sample ? "Sample card" : "Testnet";
   $("badge").classList.toggle("light", card.light);
   $("badge").classList.toggle("frozen", card.frozen);
+  document.querySelectorAll(".needc").forEach((b) => (b.disabled = !cardId));
   const mini = $("miniCard");
   if (mini) {
     $("miniNumber").textContent = $("cardNumber").textContent.trim() || "NO CARD YET";
-    $("miniHolder").textContent = card.name || "Cardholder";
+    $("miniHolder").textContent = card.name || (sample ? "SAMPLE CARD" : "Cardholder");
     $("miniExp").textContent = [$("cardExp").textContent, $("cardLimit").textContent].filter(Boolean).join("  ");
     mini.classList.toggle("light", card.light); mini.classList.toggle("frozen", card.frozen);
   }
@@ -765,6 +812,10 @@ function fillCheckout() {
   $("pan").value = card.pan; $("exp").value = card.exp; $("cvv").value = card.cvv || "";
 }
 async function pay() {
+  const pan = val("pan").replace(/\s/g, ""), exp = val("exp"), cvv = val("cvv"), mer = val("merchant"), amt = Number(val("amount"));
+  const bad = !/^\d{16}$/.test(pan) ? ["pan", "The card number has 16 digits"] : !/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp) ? ["exp", "Expiry is MM/YY, for example 12/29"] : (() => { const [m, y] = exp.split("/").map(Number); return new Date(2000 + y, m) < new Date(); })() ? ["exp", "This card has expired"] : !/^\d{3}$/.test(cvv) ? ["cvv", "The CVV has 3 digits"] : !/^0x[0-9a-fA-F]{40}$/.test(mer) ? ["merchant", "That merchant address isn't valid. It starts with 0x and has 40 more characters"] : !(amt >= 1) ? ["amount", "The smallest purchase is 1 USDT"] : null;
+  document.querySelectorAll("#pan,#exp,#cvv,#merchant,#amount").forEach((e) => e.removeAttribute("aria-invalid"));
+  if (bad) { $(bad[0]).setAttribute("aria-invalid", "true"); $(bad[0]).focus(); return toast(bad[1], true); }
   const [type, parts] = val("plan").split(":");
   const plan = { type, parts: Number(parts) };
   if (type === "date") plan.date = Math.floor(new Date(val("date")).getTime() / 1000);
@@ -913,10 +964,11 @@ function route() {
   document.body.classList.toggle("in-app", inApp);
   $("appLink").style.display = inApp ? "none" : "";
   if (!inApp) { if (location.hash === "#/" ) scrollTo(0, 0); return; }
-  const view = ["card", "pay", "alerts", "loan", "lender"].includes(m[1]) ? m[1] : "card";
+  const view = ["card", "pay", "alerts", "loan", "lender", "agent", "proof"].includes(m[1]) ? m[1] : "card";
+  if (route._v !== view) { $("out").textContent = "-"; route._v = view; }
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === view));
   document.querySelectorAll(".side a[data-go]").forEach((a) => (a.dataset.go === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  document.title = (document.querySelector(".view.on h2") || {}).textContent + " - WalletCard";
+  document.title = (document.querySelector(".view.on h1") || {}).textContent + " - WalletCard";
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
