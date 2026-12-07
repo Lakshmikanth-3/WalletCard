@@ -1,0 +1,66 @@
+[
+  {
+    "t": 0,
+    "label": "Landing page"
+  },
+  {
+    "t": 50.358000000000004,
+    "label": "Open the app"
+  },
+  {
+    "t": 54.57900000000001,
+    "label": "Guided tour"
+  },
+  {
+    "t": 62.733999999999995,
+    "label": "Connect wallet (Self-verified test agent)"
+  },
+  {
+    "t": 66.253,
+    "label": "Verify with Self, score and get the card"
+  },
+  {
+    "t": 72.007,
+    "label": "Show number and CVV"
+  },
+  {
+    "t": 83.258,
+    "label": "How much do you need? 1 USDT"
+  },
+  {
+    "t": 89.474,
+    "label": "Checkout with the card"
+  },
+  {
+    "t": 100.547,
+    "label": "Pay: security agent checks, pool pays the shop on Celo Sepolia"
+  },
+  {
+    "t": 118.921,
+    "label": "Repayment schedule"
+  },
+  {
+    "t": 132.62,
+    "label": "Business loan application"
+  },
+  {
+    "t": 146.373,
+    "label": "Send to lenders"
+  },
+  {
+    "t": 163.27300000000002,
+    "label": "Lender desk: the lender reviews"
+  },
+  {
+    "t": 177.601,
+    "label": "Lender asks for a meeting"
+  },
+  {
+    "t": 187.327,
+    "label": "Proof on-chain"
+  },
+  {
+    "t": 193.80200000000002,
+    "label": "End"
+  }
+]

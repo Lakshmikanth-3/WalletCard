@@ -1,0 +1,17 @@
+[
+  { "match": "Landing page", "caption": "The live WalletCard site", "text": "This is the real WalletCard app, running on the Celo Sepolia testnet. Everything you see next happens live." },
+  { "match": "Open the app", "caption": "Open the app", "text": "We open the app." },
+  { "match": "Guided tour", "caption": "A guided tour for first-time users", "text": "A short guided tour explains each part." },
+  { "match": "Connect wallet", "caption": "Connect a Self-verified test wallet", "text": "We connect a test wallet, registered with Self Agent ID using a mock passport." },
+  { "match": "Verify with Self", "caption": "Verify with Self, score, get the card", "text": "One signature proves the wallet. Self confirms one real person, and the card loads with its limit." },
+  { "match": "Show number", "caption": "Only the owner can reveal the number", "text": "The card number and CVV are shown only to the owner." },
+  { "match": "How much do you need", "caption": "How much do you need? 1 USDT", "text": "We need one U S D T. The card covers it, so we go straight to checkout." },
+  { "match": "Checkout with the card", "caption": "Checkout: 2% fee and due dates shown", "text": "Use my card fills in the details. The summary shows the two percent fee and every due date." },
+  { "match": "Pay:", "caption": "Paid on Celo Sepolia", "text": "We pay. The security agent checks it, and the card pool pays the shop in a real Celo Sepolia transaction." },
+  { "match": "Repayment schedule", "caption": "Repayment schedule", "text": "The schedule shows each instalment, with the fee in the last one." },
+  { "match": "Business loan application", "caption": "A business applies for a loan", "text": "Now a business. Meena Tailoring needs thirty U S D T for cloth and thread." },
+  { "match": "Send to lenders", "caption": "Application sent to lenders", "text": "The application is sent, and the progress tracker starts." },
+  { "match": "Lender desk", "caption": "The lender reviews", "text": "On the lender desk, the lender sees the new application." },
+  { "match": "Lender asks", "caption": "The lender asks for a meeting", "text": "The lender asks for a meeting, and the founder is told straight away." },
+  { "match": "Proof on-chain", "caption": "Proof on-chain", "text": "And every claim links to a real transaction you can check yourself." }
+]
