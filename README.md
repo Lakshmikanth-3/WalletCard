@@ -170,7 +170,7 @@ Main settings in `.env`:
 |---|---|
 | `RPC_URL`, `DEPLOYER_KEY` | Celo RPC and the service wallet |
 | `CARDPOOL_ADDRESS`, `TOKEN_ADDRESS`, `LOANDESK_ADDRESS` | Deployed contracts |
-| `SELF_REGISTRY`, `SELF_SYBIL_LIMIT` | Self Agent ID registry and agents allowed per human (1 on mainnet) |
+| `SELF_REGISTRY`, `SELF_SYBIL_LIMIT` | Self Agent ID registry and agents allowed per human (2 on mainnet: both share one card and limit) |
 | `X402_API_KEY`, `SELLER_PAY_TO` | x402 facilitator key and the address paid for data |
 | `ALTANA_USER_KEY` | Your own Altana admin key (CLI only, never on a server) |
 | `ATTRIBUTION_CODE`, `ATTRIBUTION_DATA_SUFFIX` | ERC-8021 tag |

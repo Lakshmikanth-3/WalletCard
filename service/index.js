@@ -108,7 +108,7 @@ const periodOpts = demo ? { weekSec: demo, monthSec: demo * 4 } : {};
 const x402Net = NET === "celo" ? "mainnet" : "testnet";
 const paid = env.X402_API_KEY && env.SELLER_PAY_TO
   ? {
-      verifier: buildSelfVerifier({ network: x402Net, sybilLimit: Number(env.SELF_SYBIL_LIMIT ?? 1) }), // 0 = unlimited, for testing only
+      verifier: buildSelfVerifier({ network: x402Net, sybilLimit: Number(env.SELF_SYBIL_LIMIT ?? 2) }), // agents per human; all share one card. 0 = unlimited, testing only
       facilitator: makeFacilitator({ network: x402Net, apiKey: env.X402_API_KEY }),
       network: x402Net,
       payTo: env.SELLER_PAY_TO,
