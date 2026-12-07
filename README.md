@@ -184,6 +184,7 @@ Main settings in `.env`:
 - x402 paid card status settlement: [0x9a85…361a](https://celo-sepolia.blockscout.com/tx/0x9a852c03aee80e08cb7705d3ce756b4aec85b0cf21ed3afabdab970a7814361a)
 - Lender-only release of a locked business loan: [0x9f40…8f8f](https://celo-sepolia.blockscout.com/tx/0x9f40c339b995ef27ae0d07fa3ada3d7267a101201e182f8a831f65c871608f8f)
 - ERC-8004 agent **1226** on the Sepolia registry: [mint tx](https://celo-sepolia.blockscout.com/tx/0x753b38462b85ff14976007027d9d1b950404d54689e3fa5142d1b81ed488a107)
+- 2% platform fee on a live checkout (2 USD₮ purchase, card debt +2.04): [merchant 0xbcba…50f6](https://celo-sepolia.blockscout.com/tx/0xbcba405ff5e253003db466c842fcc579f777dca0b5e188b9cd81cfb51c4f50f6), [fee 0x5252…8e2e](https://celo-sepolia.blockscout.com/tx/0x5252caee02fa16fe4649f063ade6c44944afd9d1c77af21d2204652458358e2e) (`node scripts/fee-live.js`)
 - Two Self agents (111 and 112) of one person share one card, limit and debt
 
 ## Mainnet status
