@@ -208,7 +208,9 @@ Main settings in `.env`:
 
 This build is complete on the **Celo Sepolia testnet**. Every flow above runs there, and the transactions are listed in [Evidence](#evidence-celo-sepolia). Identity uses Self's **mock passport**, which is how Self Agent ID works on testnet.
 
-The build is **not deployed on Celo mainnet**. The code is ready for it:
+**On Celo mainnet:** the agent wallet `0x9CC4b8e03830c5EECE0992310aC530Ed5f55ecaA` is registered in the ERC-8004 identity registry as **agentId 10335**. The registration transaction carries the attribution tag: [0xf89e…939d](https://celoscan.io/tx/0xf89e64a0653d8136f6dee5be31ccea7354003964f78874c4b8c8e883e2ac939d). It was sent with `ENV_FILE=.env.mainnet node scripts/erc8004-register.js --send`.
+
+The card and loan contracts are **not deployed on Celo mainnet**. The code is ready for it:
 - the deploy commands are above, and `--mainnet` is added for Altana;
 - the mainnet registries are configured: Self Agent ID `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944` and ERC-8004 `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`;
 - demo scoring is blocked on mainnet.
